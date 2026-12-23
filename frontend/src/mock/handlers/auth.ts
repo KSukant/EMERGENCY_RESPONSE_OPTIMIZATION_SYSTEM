@@ -1,17 +1,17 @@
+import { setDuty } from '../engine/actions';
 import { Fail, type UserRec } from '../engine/types';
 import { DEMO_PHONES } from '../seed/seed';
 import { badgeFor } from '../engine/badge';
-import { tokenFor, type Ctx, type Route } from './router';
+import { text, tokenFor, type Ctx, type Route } from './router';
 import { userView } from './views';
 
 const WAIT = 30_000;
 
 function session(ctx: Ctx, u: UserRec) {
+  if (!u.active) throw new Fail(403, 'account_off', 'This account is switched off. Ask an admin.');
   ctx.setCookie({ userId: u.id });
   return { accessToken: tokenFor(u.id, ctx.now), user: userView(u) };
 }
-
-const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 function login(ctx: Ctx) {
   const phone = text(ctx.body.phone);
@@ -73,6 +73,9 @@ function verify(ctx: Ctx) {
     savedPeople: [{ id: 'self', relation: 'self', name: p.name }],
     hospitalId: null,
     fakeReports: [],
+    isAdmin: false,
+    active: true,
+    ambulanceId: null,
   };
   ctx.s.users.push(u);
   return session(ctx, u);
@@ -95,11 +98,15 @@ export const authRoutes: Route[] = [
     'POST',
     '/auth/logout',
     (ctx) => {
-      if (ctx.cookie.userId === 'u-driver') {
-        const a = ctx.s.ambulances.find((x) => x.id === 'a07')!;
-        a.onDuty = false;
-        a.humanSeenAt = 0;
+      const u = ctx.s.users.find((x) => x.id === ctx.cookie.userId);
+      const mine = ctx.s.ambulances.find((x) => x.id === u?.ambulanceId);
+      if (mine) {
+        setDuty(ctx.s, mine, false, u!.name, ctx.now);
+        mine.humanSeenAt = 0;
       }
+      // the simulator takes over a hospital nobody is watching
+      const h = ctx.s.hospitals.find((x) => x.id === u?.hospitalId);
+      if (h) h.humanSeenAt = 0;
       ctx.setCookie({ userId: null });
     },
   ],

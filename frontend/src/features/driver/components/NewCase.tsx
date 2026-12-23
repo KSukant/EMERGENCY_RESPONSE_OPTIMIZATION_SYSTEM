@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { OfferCard } from '@/shared/api/contract';
 import { useOffer } from '@/shared/api/hooks/use-driver';
 import { minutes, secondsLeft } from '@/shared/lib/time';
+import { useAlarm } from '@/shared/lib/use-alarm';
 import { useNow } from '@/shared/lib/use-now';
 import { Button } from '@/shared/ui/Button';
 import { CountdownRing } from '@/shared/ui/CountdownRing';
@@ -10,7 +11,6 @@ import { EmergencyFooter } from '@/shared/ui/EmergencyFooter';
 import { Sheet } from '@/shared/ui/Sheet';
 import { ui } from '@/shared/ui/strings';
 import { toast } from '@/shared/ui/toast-store';
-import { useAlarm } from '../hooks/use-alarm';
 import { driver } from '../strings';
 
 const t = driver.offer;

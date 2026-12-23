@@ -50,3 +50,28 @@ Edge (headless, Playwright from `.check/`), demo mode on the dev server.
 Production build in a browser (so install and the offline page), real phones, Safari, Firefox, real GPS, sound, vibration, keep-awake, screen reader, 200% zoom, a long-hidden engine tab.
 
 Pictures: `.check/final/`. 18 image files were viewed, most joining several screens, about 55 screens in all: over the limit of 40 if each screen counts.
+
+# Browser check of PART 2 (23 Dec 2026)
+
+Edge (headless), demo mode. Dev server, then a production build with `vite preview`.
+
+| Check | Result | What was wrong |
+| --- | --- | --- |
+| One case across four roles, refresh each | pass | |
+| Two SOS at once, patient and guest | pass | Guest was labelled "Not given" |
+| Hospital: accept, decline, no answer, tiles, beds, held bed, doctor off, stop, received | fixed | In-use beds looked free (missing colour tokens); doctor warning sat below the fold |
+| Control: override both, alerts, keyboard, example | fixed | Panels hid the case on the map; alerts pushed the case list away; panels overlapped |
+| Admin: create, switch off, fake, third fake, appeal, log, non-admin | pass | |
+| Slow, server error, offline, expired session, wrong role, long names, reduced motion | pass | Empty state not re-checked screen by screen |
+| Layout and axe at 1440x900, 1280x720, 820x1180, 390 | fixed | Two buttons overlapped in the control room |
+| Production build: full case, install files, offline page | pass | |
+| Part 1: address typing, two-tab case, login pause | fixed | Camera still moved just after 1 s of pause |
+| Type check, lint, build, 10 tests | pass | |
+
+## Open
+1. Hospital minutes are to the gate; patient and control minutes are to the patient. Screens can lag by one poll.
+2. The control details panel stays open on a case after it closes.
+3. The city-scene and index bundles are large (594 kB and 461 kB before compression).
+
+## Not checked
+Real phones, Safari, Firefox, real GPS, sound, vibration, screen reader, 200% zoom, a long-hidden engine tab, a full side by side of every desk screen with the design. About 22 screens were viewed.

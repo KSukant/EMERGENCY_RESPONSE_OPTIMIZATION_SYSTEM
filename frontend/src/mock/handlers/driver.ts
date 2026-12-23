@@ -1,5 +1,5 @@
 import { CrewReport, DriverStep, Position, ProblemKind } from '@/shared/api/contract';
-import { acceptOffer, crewReport, driverStep, problem, rejectOffer } from '../engine/actions';
+import { acceptOffer, crewReport, driverStep, problem, rejectOffer, setDuty } from '../engine/actions';
 import { busyWith } from '../engine/choose';
 import { tick } from '../engine/tick';
 import { Fail, type AmbulanceRec } from '../engine/types';
@@ -7,10 +7,11 @@ import { caseFor } from './cases';
 import { need, type Ctx, type Route } from './router';
 import { detailView, driverView } from './views';
 
-/** The demo has one driver login, and it drives ambulance 07. Reporting in marks the driver as present. */
+/** Each driver account has its own ambulance. Reporting in marks the driver as present. */
 function mineAmbulance(ctx: Ctx): AmbulanceRec {
-  need(ctx, 'driver');
-  const a = ctx.s.ambulances.find((x) => x.id === 'a07')!;
+  const u = need(ctx, 'driver');
+  const a = ctx.s.ambulances.find((x) => x.id === u.ambulanceId);
+  if (!a) throw new Fail(404, 'no_ambulance', 'No ambulance is given to this account.');
   if (ctx.s.flags.offlineAmbulanceId !== a.id) {
     a.humanSeenAt = ctx.now;
     a.lastSeenAt = ctx.now;
@@ -37,7 +38,7 @@ export const driverRoutes: Route[] = [
       const on = ctx.body.onDuty === true;
       if (!on && busyWith(ctx.s, a.id))
         throw new Fail(409, 'on_a_case', 'Finish the case before going off duty.');
-      a.onDuty = on;
+      setDuty(ctx.s, a, on, ctx.user!.name, ctx.now);
       tick(ctx.s, ctx.now);
       return driverView(ctx.s, a, ctx.now);
     },
@@ -93,7 +94,13 @@ export const driverRoutes: Route[] = [
         ctx.s,
         c,
         a,
-        { kind: kind.data, callAttempted: ctx.body.callAttempted === true, actionId: actionId(ctx) },
+        {
+          kind: kind.data,
+          callAttempted: ctx.body.callAttempted === true,
+          callAnswered: ctx.body.callAnswered === true,
+          note: String(ctx.body.note ?? ''),
+          actionId: actionId(ctx),
+        },
         ctx.now,
       );
       tick(ctx.s, ctx.now);

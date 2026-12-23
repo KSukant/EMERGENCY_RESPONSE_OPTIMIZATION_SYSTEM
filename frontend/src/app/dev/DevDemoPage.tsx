@@ -17,6 +17,9 @@ const ONCE = [
   ['driver_rejects', 'Driver rejects the current or next offer'],
   ['hospital_declines', 'Hospital declines'],
   ['bed_lost', 'Bed is lost on the way'],
+  ['all_decline', 'Every hospital declines'],
+  ['old_bed_check', 'Coastline’s ICU check is 31 minutes old'],
+  ['second_warning', 'Give the demo patient a second warning'],
   ['mark_fake', 'Mark the demo patient’s last case as fake'],
   ['reset', 'Reset all data'],
 ] as const;

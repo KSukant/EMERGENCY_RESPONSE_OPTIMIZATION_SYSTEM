@@ -12,7 +12,7 @@ export const isLocked = (u: UserRec, now: number) => (u.lockedUntil ?? 0) > now;
 export function addFake(u: UserRec, caseId: string, now: number) {
   u.fakeCount += 1;
   u.trueSinceFake = 0;
-  u.fakeReports.push({ caseId, at: now, appealed: false });
+  u.fakeReports.push({ caseId, at: now, appealed: false, result: null });
   if (u.fakeCount >= 3) u.lockedUntil = now + DAY;
   u.badge = badgeFor(u);
 }
@@ -24,7 +24,8 @@ export function addTrue(u: UserRec) {
   if (u.fakeCount > 0 && u.trueSinceFake >= 3) {
     u.fakeCount -= 1;
     u.trueSinceFake = 0;
-    u.fakeReports.shift();
+    const oldest = u.fakeReports.findIndex((r) => r.result !== 'removed');
+    if (oldest >= 0) u.fakeReports.splice(oldest, 1);
   }
   u.badge = badgeFor(u);
 }

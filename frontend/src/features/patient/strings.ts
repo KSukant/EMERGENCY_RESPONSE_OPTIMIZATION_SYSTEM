@@ -183,6 +183,11 @@ export const patient = {
     fakeOn: (date: string) => `Report of ${date} marked fake`,
     appeal: 'Appeal',
     appealed: 'Appeal sent. An admin will look again.',
+    appealWhy: 'Why is this mark wrong?',
+    result: {
+      kept: 'An admin looked again and kept this mark.',
+      removed: 'An admin looked again and removed this mark.',
+    },
     people: 'Saved people',
     relation: { self: 'You', mother: 'Mother', father: 'Father' },
     nameFor: (r: string) => `${r}: name`,

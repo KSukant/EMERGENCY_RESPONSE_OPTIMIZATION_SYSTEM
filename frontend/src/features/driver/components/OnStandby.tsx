@@ -2,26 +2,22 @@ import { useNavigate } from 'react-router';
 import type { DriverState } from '@/shared/api/contract';
 import { useDuty } from '@/shared/api/hooks/use-driver';
 import { useLogout } from '@/shared/api/hooks/use-session';
-import { DEMO_MODE } from '@/shared/lib/api-mode';
 import { ago } from '@/shared/lib/time';
 import { useNow } from '@/shared/lib/use-now';
 import { MapView } from '@/shared/map/MapView';
 import { BigActionButton } from '@/shared/ui/BigActionButton';
 import { Button } from '@/shared/ui/Button';
-import { Toggle } from '@/shared/ui/Toggle';
-import type { usePresence } from '../hooks/use-presence';
+import type { Presence } from '../hooks/use-presence';
 import { driver as t } from '../strings';
+import { GpsSwitch } from './GpsSwitch';
 
 /** Off duty, or on duty and free. */
-export function OnStandby({ d, presence }: { d: DriverState; presence: ReturnType<typeof usePresence> }) {
+export function OnStandby({ d, presence }: { d: DriverState; presence: Presence }) {
   const duty = useDuty();
   const logout = useLogout();
   const navigate = useNavigate();
   const now = useNow();
   const a = d.ambulance;
-  const gpsNote =
-    presence.gpsNote === 'blocked' ? t.gpsBlocked : presence.gpsNote === 'outside' ? t.gpsOutside : null;
-
   if (!a.onDuty) {
     return (
       <div className="flex flex-1 flex-col gap-4 p-5">
@@ -58,13 +54,7 @@ export function OnStandby({ d, presence }: { d: DriverState; presence: ReturnTyp
           <p className="text-[0.9375rem] text-soft">{t.freeBody}</p>
           <p className="text-[0.9375rem] text-soft">{t.lastGps(ago(a.lastSeenAt, now))}</p>
         </div>
-        {DEMO_MODE && (
-          <div>
-            <Toggle label={t.realGps} checked={presence.realGps} onChange={presence.setRealGps} />
-            {!presence.realGps && <p className="text-sm text-soft">{t.simulated}</p>}
-          </div>
-        )}
-        {gpsNote && <p className="text-sm font-semibold">{gpsNote}</p>}
+        <GpsSwitch presence={presence} />
         {!presence.awake && <p className="text-sm font-semibold">{t.noWakeLock}</p>}
         <Button loading={duty.isPending} error={duty.error?.message} onClick={() => duty.mutate(false)}>
           {t.goOff}

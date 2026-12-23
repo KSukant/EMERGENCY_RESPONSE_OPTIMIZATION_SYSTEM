@@ -68,9 +68,10 @@ One colour rule runs through the whole app. **Red** means help is needed, **blue
 | Patient app: live case, tips while waiting, history, profile, family link | Built |
 | Driver app: duty switch, new case, turn by turn view, crew report, problems, history | Built |
 | Demo server: runs a live case across browser tabs with no backend | Built |
-| Hospital app: arrivals, bed board, doctors on duty | Simple version built, full version in progress |
-| Control room: live map, override, alerts, admin | Simple version built, full version in progress |
-| Matching many patients at once | In progress |
+| Hospital app: requests, arrivals, bed board, doctors on duty, past arrivals | Built |
+| Control room: live map, alerts, reasons, override with a written reason | Built |
+| Admin: accounts, fake report review and appeals, activity log | Built |
+| Matching many patients at once, with a "nearest first" comparison | Built in the demo, backend version planned |
 | Google Maps with real roads | Planned |
 | FastAPI backend with database and live channels | Folder structure and health check only |
 
@@ -81,6 +82,14 @@ The app currently runs on demo data inside the browser. No server is needed to t
 | SOS | Patient, live case | Driver, new case | Driver, on the way |
 | --- | --- | --- | --- |
 | ![SOS screen](docs/images/sos.png) | ![Patient live case](docs/images/patient-live.png) | ![Driver new case](docs/images/driver-new-case.png) | ![Driver on the way](docs/images/driver-driving.png) |
+
+| Hospital, patient on the way | Control room, one case open |
+| --- | --- |
+| ![Hospital screen](docs/images/hospital.png) | ![Control room](docs/images/control.png) |
+
+| Matching two patients | Admin |
+| --- | --- |
+| ![Nearest first compared with EROS match](docs/images/compare.png) | ![Admin users screen](docs/images/admin.png) |
 
 Choosing "Control room" on the login page turns the city to night:
 
@@ -138,7 +147,7 @@ The engine is a set of clear rules plus an optimisation step. It is not a traine
 
 **2. Choose the hospital.** It must have the right specialist on duty and the right bed free. Among those, the shortest time from the patient wins. Hospitals that cannot treat the patient are removed first, so a very near hospital without the right doctor can never win.
 
-**3. Match many patients together (in progress).** "Nearest first" can be good for one patient and bad for the next:
+**3. Match many patients together.** "Nearest first" can be good for one patient and bad for the next:
 
 | Travel time | To patient 1 | To patient 2 |
 | --- | --- | --- |
@@ -150,7 +159,7 @@ The engine is a set of clear rules plus an optimisation step. It is not a traine
 | Nearest first | 3 min | 15 min | **15 min** |
 | EROS match | 5 min | 4 min | **5 min** |
 
-This is the assignment problem. The backend will solve it with SciPy's `linear_sum_assignment`, and critical patients will carry more weight. The code is in [Low level design](#low-level-design), part 7.
+This is the assignment problem, and critical patients carry more weight. The demo solves it in the browser. The backend will use SciPy's `linear_sum_assignment`. The code is in [Low level design](#low-level-design), part 7.
 
 ## When things go wrong
 
@@ -175,7 +184,7 @@ This is the assignment problem. The backend will solve it with SciPy's `linear_s
 | 2 | Second warning badge. The control room calls before the next ambulance goes |
 | 3 and each one after | SOS in the app is locked for 24 hours. Call 108 always stays visible |
 
-Three true reports remove one fake, and every decision can be appealed. The review screens for admins are in progress.
+Three true reports remove one fake, and every decision can be appealed. An admin reviews each report and each appeal in the control room.
 
 ## Tech stack
 
@@ -360,11 +369,13 @@ Open the part you need.
 | `/` | Everyone logged out | Login with the 3D city |
 | `/signup` | Patients | Account and code |
 | `/sos` | Everyone, also guests | Send a request |
+| `/sos/case/:id` | The guest who sent it | Live case without an account |
 | `/patient`, `/patient/case/:id` | Patient | Home and live case |
 | `/patient/history`, `/patient/profile` | Patient | Past cases, badge, appeals |
 | `/driver`, `/driver/history` | Driver | Duty, new case, driving, trips |
-| `/hospital` | Hospital staff | Arrivals, beds, doctors |
-| `/control` | Control room | Map, cases, override, admin |
+| `/hospital`, `/hospital/history` | Hospital staff | Requests, arrivals, beds, doctors, past arrivals |
+| `/control` | Control room | Map, cases, alerts, override, comparison |
+| `/control/admin` | Admin | Accounts, fake reports, activity log |
 | `/live/:token` | Anyone with the link | Read-only family view |
 
 | State | Lives in |
@@ -531,18 +542,20 @@ Used by the current app:
 | `GET /ambulances/me`, `POST /ambulances/me/duty`, `/position` | Driver | Own ambulance |
 | `GET /live/:token` | Anyone with the link | Family view |
 | `POST /reports/:id/appeal` | Reporter | Appeal a fake mark |
-
-Planned with the full hospital and control room screens. Names may still change:
-
-| Method and path | Who | Purpose |
-| --- | --- | --- |
-| `POST /cases/:id/received` | Its hospital | Close the case and free the ambulance |
-| `POST /cases/:id/prep` | Its hospital | Bed, doctor or trolley is ready |
-| `PATCH /beds/:id`, `PATCH /specialists/:id` | Its hospital | Update beds and duty |
-| `POST /cases/:id/override` | Control room | Change ambulance or hospital, with a reason |
-| `POST /fake-reviews/:id/decide` | Admin | Fake or not fake |
+| `GET /hospitals/me`, `/hospitals/me/history` | Its staff | Requests, arrivals, beds, past arrivals |
+| `POST /hospital-requests/:id/accept`, `/reject` | Its staff | Answer a bed request |
+| `POST /cases/:id/prep` | Its staff | Bed, doctor or trolley is ready |
+| `POST /cases/:id/received` | Its hospital, control room | Close the case and free the ambulance |
+| `PATCH /beds/:id`, `POST /wards/:ward/confirm` | Its staff | Update and confirm beds |
+| `PATCH /specialists/:speciality`, `POST /hospitals/me/accepting` | Its staff | Doctor duty, stop or start new patients |
+| `GET /control/board`, `POST /alerts/:id/done` | Control room | Map, cases, alerts |
+| `GET /cases/:id/options`, `POST /cases/:id/override` | Control room | Why each choice, and change it with a reason |
+| `GET /match/compare` | Control room | Nearest first against EROS match |
+| `GET /users`, `POST /users`, `/users/:id/active` | Admin | Staff accounts |
+| `GET /fake-reviews`, `POST /fake-reviews/:id/decide`, `/appeal` | Admin | Fake or not fake, keep or remove a mark |
 | `GET /audit-log` | Admin | Who did what |
-| `POST /simulations` | Control room | Run the comparison |
+
+Planned with the backend: `POST /simulations`, to run the 100 case comparison.
 
 Every error has the same shape:
 
@@ -552,15 +565,16 @@ Every error has the same shape:
 
 | Status | Example codes | Meaning |
 | --- | --- | --- |
-| 400 | `invalid_input`, `location_missing` | Fix the request |
-| 401 | `not_logged_in`, `token_expired` | Log in again |
-| 403 | `wrong_role`, `not_yours` | Not allowed |
+| 401 | `not_logged_in`, `expired`, `wrong_login` | Log in again |
+| 403 | `wrong_role`, `not_yours`, `not_admin`, `account_off` | Not allowed |
 | 404 | `not_found` | Does not exist, or must stay hidden |
-| 409 | `offer_gone`, `wrong_state`, `bed_taken` | Someone was faster |
-| 423 | `sos_locked` | Locked for proven fakes, Call 108 is shown |
-| 429 | `too_many_tries` | Wait |
+| 409 | `offer_gone`, `wrong_step`, `bed_taken`, `too_late` | Someone was faster, or it is no longer possible |
+| 410 | `link_closed` | The family link has ended |
+| 422 | `invalid_request`, `location_required`, `outside_area`, `reason_required` | Fix the request |
+| 423 | `locked` | Locked for proven fakes, Call 108 is shown |
+| 429 | `too_many`, `too_soon` | Wait |
 
-`POST /cases` takes an `Idempotency-Key` header, so a double tap or a retry creates one case only.
+`POST /cases` takes a `clientRequestId`, so a double tap or a retry creates one case only.
 
 </details>
 
@@ -589,7 +603,7 @@ Every error has the same shape:
 ```text
 ambulances = on duty AND seen within 60 s AND right type AND no other case
 hospitals  = accepting AND right specialist on duty AND right bed free
-             (a bed count older than 30 min must be confirmed first)
+             (a bed count older than 30 min raises an alert to confirm it)
 take the 8 nearest by straight distance, then get road times
 ambulance  = shortest time to the patient
 hospital   = shortest time from the patient
@@ -765,8 +779,8 @@ npm test
 npm run build
 ```
 
-- **Automated tests:** a small set that covers the risky parts, such as choosing the ambulance and hospital, two drivers accepting at once, restoring a case after refresh, page access by role, and the SOS lock.
-- **Browser check:** a full two-tab case and 16 failure scenarios were run in Microsoft Edge on 23 December 2026. An automated axe-core scan found no contrast or label problems.
+- **Automated tests:** a small set that covers the risky parts, 10 tests: choosing the ambulance and hospital, matching many patients, two drivers accepting at once, offline actions, restoring a case after refresh, page access by role, one hospital not reaching another, override with a logged reason, the fake report rule and the SOS lock.
+- **Browser check:** full cases across four roles, failure states, admin actions and a production build were run in Microsoft Edge on 23 December 2026. Automated axe-core scans of the screens checked there found no remaining problems.
 - **Speed:** the login page loads about 170 KB of compressed script. The 3D city loads after the form is ready to use.
 
 Results and open problems are listed in [docs/CHECK_REPORT.md](docs/CHECK_REPORT.md).
@@ -791,8 +805,8 @@ Results and open problems are listed in [docs/CHECK_REPORT.md](docs/CHECK_REPORT
 
 - [x] Design system, login, SOS, patient app and driver app
 - [x] Browser check of a full case and failure scenarios
-- [ ] Full hospital app, control room and admin
-- [ ] Matching many patients at once, with a "nearest first" comparison
+- [x] Full hospital app, control room and admin
+- [x] Matching many patients at once, with a "nearest first" comparison (demo)
 - [ ] Google Maps with real roads
 - [ ] FastAPI backend, database and live channels
 - [ ] Simulation of 100 cases: nearest first against EROS

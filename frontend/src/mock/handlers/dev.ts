@@ -1,7 +1,8 @@
 /** Failure tools behind /dev/demo. Never part of a real build. */
 import { cancelCase, markFake } from '../engine/actions';
+import { badgeFor } from '../engine/badge';
 import { isOpen } from '../engine/core';
-import { changeHospital, hospitalOf } from '../engine/hospital';
+import { changeHospital, hospitalOf, releaseBed } from '../engine/hospital';
 import { say } from '../engine/strings';
 import { Fail, type DemoState } from '../engine/types';
 import { seed } from '../seed/seed';
@@ -33,7 +34,8 @@ const tools: Record<string, (ctx: Ctx) => void> = {
     if (!a) throw new Fail(409, 'no_ambulance', 'No ambulance is on the case yet.');
     s.flags.offlineAmbulanceId = a.id;
     s.flags.offlineSince = now;
-    a.lastSeenAt = now - 45_000;
+    // older than two minutes, so the control room is warned too
+    a.lastSeenAt = now - 121_000;
   },
   hospital_declines: ({ s, now }) => {
     const c = newest(s);
@@ -56,6 +58,22 @@ const tools: Record<string, (ctx: Ctx) => void> = {
   },
   server_error: ({ s }) => {
     s.flags.serverError = !s.flags.serverError;
+  },
+  all_decline: ({ s, now }) => {
+    const c = needCase(s);
+    releaseBed(s, c, now);
+    c.excludedHospitals = s.hospitals.map((h) => h.id);
+    c.hospitalState = 'released';
+  },
+  old_bed_check: ({ s, now }) => {
+    const check = s.hospitals[0].checks[0];
+    check.confirmedAt = now - 31 * 60_000;
+    check.forced = true;
+  },
+  second_warning: ({ s }) => {
+    const u = s.users.find((x) => x.id === 'u-patient')!;
+    u.fakeCount = 2;
+    u.badge = badgeFor(u);
   },
   mark_fake: ({ s, now }) => {
     const c = [...s.cases].reverse().find((x) => x.ownerId === 'u-patient' && x.state !== 'proven_fake');

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const KEY = 'eros.driver.muted';
+const KEY = 'eros.muted';
 
 /** Beeps and vibrates while a case is waiting for an answer. */
 export function useAlarm(ringing: boolean) {

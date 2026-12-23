@@ -16,6 +16,7 @@ export type Ctx = {
   now: number;
   body: Record<string, unknown>;
   params: Record<string, string>;
+  query: URLSearchParams;
   user: UserRec | null;
   cookie: DemoRequest['cookie'];
   setCookie: (c: Partial<DemoRequest['cookie']>) => void;
@@ -29,7 +30,9 @@ function userFrom(s: DemoState, token: string | null | undefined, now: number) {
   if (!token) return null;
   const [, id, until] = token.split('.');
   if (Number(until) < now) throw new Fail(401, 'expired', 'Please log in again.');
-  return s.users.find((u) => u.id === id) ?? null;
+  const u = s.users.find((x) => x.id === id) ?? null;
+  if (u && !u.active) throw new Fail(401, 'account_off', 'This account is switched off.');
+  return u;
 }
 
 export function need(ctx: Ctx, ...roles: UserRec['role'][]): UserRec {
@@ -38,6 +41,14 @@ export function need(ctx: Ctx, ...roles: UserRec['role'][]): UserRec {
     throw new Fail(403, 'wrong_role', 'This account cannot do that.');
   return ctx.user;
 }
+
+export function needAdmin(ctx: Ctx): UserRec {
+  const u = need(ctx, 'control');
+  if (!u.isAdmin) throw new Fail(403, 'not_admin', 'Only an admin can do that.');
+  return u;
+}
+
+export const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 function match(pattern: string, path: string) {
   const a = pattern.split('/');
@@ -53,15 +64,17 @@ function match(pattern: string, path: string) {
 
 export function handle(s: DemoState, routes: Route[], req: DemoRequest, now = Date.now()): DemoResponse {
   let setCookie: DemoResponse['setCookie'];
+  const [path, search = ''] = req.path.split('?');
   try {
     for (const [method, pattern, handler] of routes) {
-      const params = method === req.method ? match(pattern, req.path) : null;
+      const params = method === req.method ? match(pattern, path) : null;
       if (!params) continue;
-      const open = req.path.startsWith('/auth/') || req.path.startsWith('/dev/');
+      const open = path.startsWith('/auth/') || path.startsWith('/dev/');
       const ctx: Ctx = {
         s,
         now,
         params,
+        query: new URLSearchParams(search),
         body: (req.body ?? {}) as Record<string, unknown>,
         user: open ? null : userFrom(s, req.token, now),
         cookie: req.cookie,

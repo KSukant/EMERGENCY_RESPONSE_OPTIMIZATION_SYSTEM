@@ -17,6 +17,8 @@
   --color-readybg: var(--readybg);
   --color-on: var(--on);
   --color-on-need: var(--on-need);
+  --color-busy: var(--busy);
+  --color-busy-ink: var(--busy-ink);
   --color-off: var(--off);
   --color-transparent: transparent;
   --color-current: currentColor;

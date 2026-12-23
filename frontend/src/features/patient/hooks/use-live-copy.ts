@@ -1,5 +1,6 @@
 import type { CaseDetail } from '@/shared/api/contract';
 import { ambulanceShare, prepShare, stageOf } from '@/shared/lib/case-view';
+import { etaSeconds } from '@/shared/lib/path';
 import { ago, minutes } from '@/shared/lib/time';
 import { patient as t } from '../strings';
 
@@ -10,12 +11,16 @@ export function liveCopy(c: CaseDetail, now: number) {
   const number = c.ambulance?.number;
   let big: string | number = copy.big;
   let line = copy.line;
+  // With no signal from the driver, the estimate stays where it was when we last heard.
+  const at = c.driverOffline ? (c.ambulance?.lastSeenAt ?? now) : now;
+  const eta = (leg: typeof c.legToPatient, sent: number | null) =>
+    minutes(leg ? etaSeconds(leg, at) : (sent ?? 0));
   if (stage === 'to_patient') {
-    const left = minutes(c.etaToPatient ?? 0);
+    const left = eta(c.legToPatient, c.etaToPatient);
     big = left || 'Here';
     line = left ? t.until(number ?? '') : t.here;
   } else if (stage === 'to_hospital') {
-    const left = minutes(c.etaToHospital ?? 0);
+    const left = eta(c.legToHospital, c.etaToHospital);
     big = left || 'Here';
   }
   const offline = c.driverOffline;

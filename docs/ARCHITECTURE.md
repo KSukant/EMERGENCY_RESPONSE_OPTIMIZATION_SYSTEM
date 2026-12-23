@@ -1,7 +1,7 @@
 # EROS architecture
 
 `frontend/` and `backend/` never import from each other. They meet only through this contract.
-The frontend's source of truth is `frontend/src/shared/api/contract.ts` (Zod). The backend must match it.
+The frontend's source of truth is `frontend/src/shared/api/contract.ts` and `contract-desk.ts` (Zod). The backend must match it.
 
 ## Frontend today
 Screens use typed hooks (`shared/api/hooks`), which call `shared/api/client.ts`, which uses one transport:
@@ -15,9 +15,9 @@ Screens use typed hooks (`shared/api/hooks`), which call `shared/api/client.ts`,
 - HospitalState: idle, asking, held, confirmed, released (runs beside the case state)
 - BadgeKind: new, trusted, warning, red. Ward: icu, emergency, general, labour.
 - Position: `{lat, lng}`. Times are epoch milliseconds. Headings are compass degrees.
-- User: id, name, phone, role, badge, fakeCount, trueCount, lockedUntil, savedPeople[], hospitalId, fakeReports[]
+- User: id, name, phone, role, badge, fakeCount, trueCount, lockedUntil, savedPeople[], hospitalId, isAdmin, active, fakeReports[] {caseId, at, appealed, result: kept, removed or null}
 - Ambulance: id, number, type (basic, advanced), driverName, driverPhone, onDuty, position, heading, lastSeenAt, source (sim, gps)
-- Hospital: id, name, position, gate, beds per ward (total, free, updatedAt), specialists on duty
+- Hospital: id, name, position, gate, beds per ward (total, free, updatedAt; always counted from the beds), specialists on duty, doctors, accepting, acceptingAgainAt, stopReason
 - Case: id, type, critical, verified, patient {name, age, sex}, callerPhone, note, photo, landmark, position, address, state, hospitalState, ambulanceId, hospitalId, hospitalName, times per state, etaToPatient, etaToHospital (road seconds), prep {bed, doctor, trolley}, bedName, doctorName, crewReport {awake, breathing, oxygen, note}, reason {ambulance, hospital}, legToPatient, legToHospital, noAmbulance, hospitalChange {name, reason, at, confirmed}, reporter {badge, trueCount}
 - CaseDetail: Case + ambulance, hospital, driverOffline, events[]
 - Leg: `{points: Position[], startedAt, duration}`: a road path and when it is driven
@@ -25,6 +25,14 @@ Screens use typed hooks (`shared/api/hooks`), which call `shared/api/client.ts`,
 - DriverState: ambulance, offer, caseId, passedOfferId, today {trips, patients}
 - LiveView: the family link. No names and no phone numbers.
 - CaseEvent: id, caseId, at, kind, by, text
+- Bed: id, ward, number, state (free, in_use, held), caseId, updatedAt. WardCheck: ward, confirmedAt.
+- HospitalRequest: id, caseId, hospitalId, expiresAt, answer, rejectReason (no_bed, no_doctor, equipment). RequestCard adds what staff need to decide.
+- HospitalBoard: hospital, beds, checks, request, arrivals, passedRequestId. PastArrival: caseId, type, age, sex, alertAt, readyAt, arrivedAt.
+- OptionCheck: id, name, minutes, passes, reason. CaseOptions: ambulances[], hospitals[]
+- Alert: id, kind (no_ambulance, driver_offline, all_declined, old_bed_check, doctor_off, guest_unverified, second_warning, wrong_place), caseId, hospitalId, at, nextAction, doneAt
+- ControlBoard: cases, ambulances, hospitals, alerts, totals. Compare: example, patients, ambulances, nearest[], eros[]
+- FakeReview: id, caseId, gpsOk, callAttempted, callAnswered, driverNote, decision, decidedBy, note, appealText, appealDecision
+- AuditEntry: id, at, by, action, entity, entityId, caseId, before, after, reason
 - Session: {accessToken, user}. Errors: `{error: {code, message, retryAfter?, until?}}`
 
 ## REST
@@ -49,7 +57,27 @@ Screens use typed hooks (`shared/api/hooks`), which call `shared/api/client.ts`,
 | POST /cases/:id/status {step: reached, picked, arrived, confirm_hospital; actionId, at} | driver | CaseDetail |
 | POST /cases/:id/crew-report, /cases/:id/problem {kind, callAttempted; actionId} | driver | CaseDetail |
 | POST /reports/:id/appeal | patient | User |
-| GET /ambulances, /hospitals | control, hospital | lists |
+| GET /ambulances, /hospitals | control, hospital | lists (staff see only their own hospital) |
+| GET /hospitals/me | hospital | HospitalBoard |
+| GET /hospitals/me/history | hospital | PastArrival[] |
+| POST /hospitals/me/accepting {accepting, reason?, until?} | hospital | stop or start new patients |
+| POST /hospital-requests/:id/accept, /reject {reason} | asked hospital | HospitalBoard; 409 request_gone. A request lasts 30 s |
+| POST /cases/:id/prep {item} | its hospital | bed, doctor or trolley ready |
+| POST /cases/:id/received | its hospital, control | closes the case, bed becomes in_use |
+| PATCH /beds/:id {state}, POST /wards/:ward/confirm | its hospital | HospitalBoard |
+| PATCH /specialists/:speciality {onDuty} | its hospital | HospitalBoard |
+| GET /control/board | control | ControlBoard |
+| POST /alerts/:id/done | control | marks an alert done |
+| GET /cases/:id/options | control | CaseOptions |
+| POST /cases/:id/override {kind, targetId, reason} | control | CaseDetail; a reason is required |
+| GET /match/compare?example | control | Compare |
+| GET /users?q, POST /users, POST /users/:id/active | admin | accounts; not your own |
+| GET /fake-reviews | admin | FakeReviewCard[] |
+| POST /fake-reviews/:id/decide {fake, note}, /appeal {remove, note} | admin | 409 not_proven without the proof |
+| GET /audit-log | admin | AuditEntry[], filtered by person, case, action |
+
+Every override, bed change, duty change, account change and fake decision writes an AuditEntry. Every path checks role and ownership.
+If hospital staff are logged in, only they answer for that hospital and only Patient received closes its cases.
 
 `actionId` makes repeats harmless, so offline actions can be resent.
 Additions to the planned list: PATCH /cases/:id, PATCH /me, GET /ambulances, GET /hospitals.
@@ -57,7 +85,7 @@ Guests are recognised by a cookie set when they send an SOS.
 
 ## Live events
 case.updated, offer.created, offer.expired, ambulance.moved {ambulanceId, position, heading}, hospital.updated, alert.raised.
-The demo sends the first, second, fourth and fifth. Each user must only receive events for their own cases.
+The demo sends all six. Each user must only receive events for their own cases.
 
 ## Backend plan (not installed yet)
 PostgreSQL with PostGIS, SQLAlchemy 2 async, asyncpg, Alembic, GeoAlchemy2, Redis, SciPy, PyJWT, Argon2, pytest, Docker Compose, GitHub Actions.

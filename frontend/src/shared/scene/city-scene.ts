@@ -947,12 +947,13 @@ export function createCityScene({ stage, panel, words, playing: startPlaying }: 
       );
       wantAim.copy(t);
     }
-    const k = first || calm ? 1 : 1 - Math.exp(-dt * (v.chase ? 3.4 : 2));
+    // paused: settle quickly, so the picture is still within a second
+    const k = first || calm ? 1 : 1 - Math.exp(-dt * (!playing ? 16 : v.chase ? 3.4 : 2));
     eye.lerp(want, k);
     aim.lerp(wantAim, k);
     fog[0] += (v.f[0] - fog[0]) * k;
     fog[1] += (v.f[1] - fog[1]) * k;
-    mix += (v.n - mix) * (first || calm ? 1 : 1 - Math.exp(-dt * 2.6));
+    mix += (v.n - mix) * (first || calm ? 1 : 1 - Math.exp(-dt * (playing ? 2.6 : 16)));
     pushed += (pushTo - pushed) * k;
     cam.position.copy(eye);
     cam.lookAt(aim);

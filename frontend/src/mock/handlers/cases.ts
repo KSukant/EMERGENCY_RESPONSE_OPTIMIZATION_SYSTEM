@@ -1,11 +1,15 @@
 import { CaseExtras, SosRequest, SavedPerson } from '@/shared/api/contract';
-import { cancelCase, createCase, updateCase } from '../engine/actions';
+import { cancelCase, closeCase, createCase, updateCase } from '../engine/actions';
 import { isOpen, log } from '../engine/core';
 import { say } from '../engine/strings';
+import { audit } from '../engine/audit';
+import { override } from '../engine/override';
+import { ambulanceOptions, hospitalOptions } from '../engine/options';
+import { appeal } from '../engine/review';
 import { tick } from '../engine/tick';
 import { Fail, type CaseRec } from '../engine/types';
-import { need, type Ctx, type Route } from './router';
-import { ambulanceView, caseView, detailView, liveView, userView } from './views';
+import { need, text, type Ctx, type Route } from './router';
+import { ambulanceView, caseView, detailView, hospitalView, liveView, userView } from './views';
 
 /** The case, if this caller is allowed to see it. */
 export function caseFor(ctx: Ctx): CaseRec {
@@ -15,7 +19,7 @@ export function caseFor(ctx: Ctx): CaseRec {
   const allowed =
     ctx.cookie.guestCases.includes(c.id) ||
     (u?.role === 'patient' && c.ownerId === u.id) ||
-    (u?.role === 'driver' && c.ambulanceId === 'a07') ||
+    (u?.role === 'driver' && c.ambulanceId === u.ambulanceId) ||
     (u?.role === 'hospital' && c.hospitalId === u.hospitalId) ||
     u?.role === 'control';
   if (!allowed) throw new Fail(403, 'not_yours', 'You cannot see this case.');
@@ -28,7 +32,7 @@ function mine(ctx: Ctx) {
   const u = need(ctx);
   const filter: Record<typeof u.role, (c: CaseRec) => boolean> = {
     patient: (c) => c.ownerId === u.id,
-    driver: (c) => c.ambulanceId === 'a07' && c.state !== 'offered',
+    driver: (c) => c.ambulanceId === u.ambulanceId && c.state !== 'offered',
     hospital: (c) => c.hospitalId === u.hospitalId && isOpen(c),
     control: isOpen,
   };
@@ -76,8 +80,8 @@ export const caseRoutes: Route[] = [
     '/cases/:id/cancel',
     (ctx) => {
       const c = caseFor(ctx);
-      if (ctx.user && ctx.user.role !== 'patient')
-        throw new Fail(403, 'wrong_role', 'Only the caller can cancel.');
+      if (ctx.user && !['patient', 'control'].includes(ctx.user.role))
+        throw new Fail(403, 'wrong_role', 'Only the caller or the control room can cancel.');
       cancelCase(ctx.s, c, String(ctx.body.reason ?? 'No reason given').slice(0, 120), ctx.now);
       return detailView(ctx.s, c, ctx.now);
     },
@@ -110,14 +114,76 @@ export const caseRoutes: Route[] = [
     '/reports/:id/appeal',
     (ctx) => {
       const u = need(ctx, 'patient');
-      const report = u.fakeReports.find((r) => r.caseId === ctx.params.id);
-      const c = ctx.s.cases.find((x) => x.id === ctx.params.id);
-      if (!report || !c) throw new Fail(404, 'not_found', 'There is no fake mark to appeal.');
-      report.appealed = true;
-      log(ctx.s, c, 'appeal', u.name, say.appeal, ctx.now);
+      appeal(ctx.s, ctx.params.id, u, text(ctx.body.text));
+      log(
+        ctx.s,
+        ctx.s.cases.find((c) => c.id === ctx.params.id)!,
+        'appeal',
+        u.name,
+        say.appeal,
+        ctx.now,
+      );
       return userView(u);
     },
   ],
+  [
+    'POST',
+    '/cases/:id/received',
+    (ctx) => {
+      const u = need(ctx, 'hospital', 'control');
+      const c = caseFor(ctx);
+      if (c.state !== 'handed_over') throw new Fail(409, 'not_arrived', 'The ambulance has not arrived yet.');
+      closeCase(ctx.s, c, ctx.now);
+      audit(ctx.s, ctx.now, {
+        by: u.name,
+        action: 'received',
+        entity: 'case',
+        entityId: c.id,
+        caseId: c.id,
+        before: 'at the hospital',
+        after: 'received',
+        reason: '',
+      });
+      return detailView(ctx.s, c, ctx.now);
+    },
+  ],
+  [
+    'GET',
+    '/cases/:id/options',
+    (ctx) => {
+      need(ctx, 'control');
+      const c = caseFor(ctx);
+      return { ambulances: ambulanceOptions(ctx.s, c, ctx.now), hospitals: hospitalOptions(ctx.s, c) };
+    },
+  ],
+  [
+    'POST',
+    '/cases/:id/override',
+    (ctx) => {
+      const u = need(ctx, 'control');
+      const c = caseFor(ctx);
+      override(
+        ctx.s,
+        c,
+        {
+          ambulanceId: text(ctx.body.ambulanceId),
+          hospitalId: text(ctx.body.hospitalId),
+          reason: text(ctx.body.reason),
+        },
+        u,
+        ctx.now,
+      );
+      return detailView(ctx.s, c, ctx.now);
+    },
+  ],
   ['GET', '/ambulances', (ctx) => (need(ctx, 'control', 'hospital'), ctx.s.ambulances.map(ambulanceView))],
-  ['GET', '/hospitals', (ctx) => (need(ctx, 'control', 'hospital'), ctx.s.hospitals)],
+  [
+    'GET',
+    '/hospitals',
+    (ctx) => {
+      const u = need(ctx, 'control', 'hospital');
+      // staff see their own hospital only
+      return ctx.s.hospitals.filter((h) => u.role === 'control' || h.id === u.hospitalId).map(hospitalView);
+    },
+  ],
 ];

@@ -4,8 +4,12 @@ import { inArea } from '@/shared/lib/city-plan';
 import { addressFor } from '@/shared/lib/places';
 import { metresBetween, NEAR_METRES } from '@/shared/lib/path';
 import { addFake, addTrue, isLocked } from './badge';
+import { audit } from './audit';
+import { freeHeld, heldFor, setBed } from './beds';
+import { needs } from './choose';
 import { isOpen, log, makeLeg, nextId, setState } from './core';
 import { hospitalOf, releaseBed } from './hospital';
+import { openReview } from './review';
 import { say } from './strings';
 import { Fail, type AmbulanceRec, type CaseRec, type DemoState, type UserRec } from './types';
 
@@ -32,7 +36,7 @@ export function createCase(
     critical: !req.type || type === 'heart',
     verified: !!user,
     patient: {
-      name: person?.name ?? user?.name ?? 'Not given',
+      name: person?.name ?? user?.name ?? 'Name not given',
       age: person?.age ?? null,
       sex: person?.sex ?? null,
     },
@@ -66,6 +70,11 @@ export function createCase(
     stepDueAt: 0,
     shareToken: null,
     actionIds: [],
+    alertAt: null,
+    readyAt: null,
+    partialHospital: false,
+    redCleared: false,
+    wrongPlace: false,
   };
   s.cases.push(c);
   log(s, c, 'sos', user?.name ?? 'Guest', say.sos, now);
@@ -97,7 +106,14 @@ export function cancelCase(s: DemoState, c: CaseRec, reason: string, now: number
   log(s, c, 'cancelled', 'Caller', say.cancelled(reason), now);
 }
 
+/** The patient is inside: the bed is in use and the ambulance is free. */
 export function closeCase(s: DemoState, c: CaseRec, now: number) {
+  const h = hospitalOf(s, c);
+  if (h) {
+    const bed = heldFor(h, c.id) ?? h.beds.find((b) => b.ward === needs[c.type].ward && b.state === 'free');
+    if (bed) setBed(bed, 'in_use', c.id, now);
+    freeHeld(h, c.id, now);
+  }
   setState(c, 'closed', now);
   finish(s, c);
   log(s, c, 'received', hospitalOf(s, c)?.name ?? 'Hospital', say.received, now);
@@ -178,7 +194,13 @@ export function problem(
   s: DemoState,
   c: CaseRec,
   a: AmbulanceRec,
-  input: { kind: ProblemKind; callAttempted: boolean; actionId: string },
+  input: {
+    kind: ProblemKind;
+    callAttempted: boolean;
+    callAnswered: boolean;
+    note: string;
+    actionId: string;
+  },
   now: number,
 ) {
   if (c.actionIds.includes(input.actionId)) return;
@@ -194,6 +216,7 @@ export function problem(
     setState(c, 'finding_ambulance', now);
     log(s, c, 'breakdown', a.driverName, say.breakdown(a.number), now);
   } else if (input.kind === 'wrong_place') {
+    c.wrongPlace = true;
     log(s, c, 'alert', a.driverName, say.wrongPlace, now);
   } else if (input.kind === 'no_patient') {
     if (metresBetween(a.position, c.position) > NEAR_METRES)
@@ -204,6 +227,12 @@ export function problem(
     setState(c, 'cancelled', now);
     finish(s, c);
     log(s, c, 'no_patient', a.driverName, say.noPatient, now);
+    openReview(s, c, {
+      gpsOk: true,
+      callAttempted: input.callAttempted,
+      callAnswered: input.callAnswered,
+      driverNote: input.note.slice(0, 300),
+    });
   } else if (!s.events.some((e) => e.caseId === c.id && e.kind === 'second')) {
     log(s, c, 'second', a.driverName, say.second, now);
     const extra = createCase(
@@ -219,7 +248,23 @@ export function problem(
   c.actionIds.push(input.actionId);
 }
 
-/** In the real system an admin decides this after GPS proof. */
+export function setDuty(s: DemoState, a: AmbulanceRec, onDuty: boolean, by: string, now: number) {
+  if (a.onDuty === onDuty) return;
+  const word = (on: boolean) => (on ? 'on duty' : 'off duty');
+  audit(s, now, {
+    by,
+    action: 'duty',
+    entity: 'ambulance',
+    entityId: a.id,
+    caseId: null,
+    before: word(a.onDuty),
+    after: word(onDuty),
+    reason: '',
+  });
+  a.onDuty = onDuty;
+}
+
+/** Only after an admin's decision, or the demo tool. */
 export function markFake(s: DemoState, c: CaseRec, now: number) {
   const owner = s.users.find((u) => u.id === c.ownerId);
   if (!owner || c.state === 'proven_fake') return;

@@ -68,7 +68,7 @@ export default function LiveCasePage() {
     // Once the case is over there is somewhere to go back to; while it runs the patient stays here.
     <PageShell flush back={view.open && role === 'patient' ? undefined : back}>
       <h1 className="sr-only">{t.liveTitle}</h1>
-      <div className="relative flex min-h-64 flex-1 flex-col">
+      <div className="relative flex min-h-[43dvh] flex-1 flex-col">
         <MapView
           className="flex-1"
           label={t.mapLabel}
@@ -88,7 +88,7 @@ export default function LiveCasePage() {
           {view.pill}
         </p>
       </div>
-      <div className="grid gap-4 px-5.5 pt-4.5 pb-5">
+      <div className="grid gap-3 px-5.5 pt-3 pb-4">
         <TimeNumber value={view.big} caption={view.line} />
         {view.stage === 'no_ambulance' && <Call108 />}
         {view.offline && (
@@ -125,8 +125,8 @@ export default function LiveCasePage() {
         </div>
         {view.open ? (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
-              {view.callDriver ? (
+            <div className="grid auto-cols-fr grid-flow-col gap-2.5">
+              {view.callDriver && (
                 <a
                   href={`tel:${view.callDriver}`}
                   className="flex min-h-13 items-center justify-center gap-2 rounded-[10px] bg-move px-3 font-bold text-on"
@@ -134,14 +134,12 @@ export default function LiveCasePage() {
                   <Phone size={18} aria-hidden />
                   {t.call}
                 </a>
-              ) : (
-                <Button onClick={() => setPanel('extras')}>{t.extras}</Button>
               )}
               <Button onClick={shareMap} loading={share.isPending}>
                 {t.share}
               </Button>
             </div>
-            {view.callDriver && <Button onClick={() => setPanel('extras')}>{t.extras}</Button>}
+            <Button onClick={() => setPanel('extras')}>{t.extras}</Button>
             <Button look="plain" onClick={() => setPanel('why')}>
               {t.why}
             </Button>

@@ -1,4 +1,4 @@
-/** The only agreement between frontend and backend. docs/ARCHITECTURE.md describes the same thing. */
+/** The only agreement between frontend and backend. With contract-desk.ts. docs/ARCHITECTURE.md describes the same thing. */
 import { z } from 'zod';
 
 export const Role = z.enum(['patient', 'driver', 'hospital', 'control']);
@@ -40,7 +40,16 @@ export const User = z.object({
   lockedUntil: z.number().nullable(),
   savedPeople: z.array(SavedPerson),
   hospitalId: z.string().nullable(),
-  fakeReports: z.array(z.object({ caseId: z.string(), at: z.number(), appealed: z.boolean() })),
+  fakeReports: z.array(
+    z.object({
+      caseId: z.string(),
+      at: z.number(),
+      appealed: z.boolean(),
+      result: z.enum(['kept', 'removed']).nullable(),
+    }),
+  ),
+  isAdmin: z.boolean(),
+  active: z.boolean(),
 });
 
 export const Ambulance = z.object({
@@ -65,6 +74,10 @@ export const Hospital = z.object({
   gate: z.string(),
   beds: z.record(Ward, Beds),
   specialists: z.record(Speciality, z.boolean()),
+  doctors: z.record(Speciality, z.string()),
+  accepting: z.boolean(),
+  acceptingAgainAt: z.number().nullable(),
+  stopReason: z.string(),
 });
 
 /** A road path and the time window in which it is driven. */

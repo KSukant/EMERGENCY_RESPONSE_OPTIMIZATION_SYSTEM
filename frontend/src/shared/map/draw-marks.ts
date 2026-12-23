@@ -109,3 +109,25 @@ export function drawFlag(k: Ctx, X: number, Y: number, text: string, bg: string,
   k.fillStyle = fg;
   k.fillText(text, X + 9, Y + 1);
 }
+
+/** A curved line from an ambulance to the person it would go to, with its minutes. */
+export function drawArc(
+  k: Ctx,
+  c: Palette,
+  [x0, y0]: [number, number],
+  [x1, y1]: [number, number],
+  text: string,
+  tone: 'move' | 'need',
+) {
+  const lift = Math.min(90, Math.hypot(x1 - x0, y1 - y0) * 0.3);
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2 - lift;
+  k.strokeStyle = c[tone];
+  k.lineWidth = 4;
+  k.lineCap = 'round';
+  k.beginPath();
+  k.moveTo(x0, y0);
+  k.quadraticCurveTo(mx, my, x1, y1);
+  k.stroke();
+  drawFlag(k, mx - 24, (y0 + y1) / 4 + my / 2, text, c[tone], c.edge);
+}

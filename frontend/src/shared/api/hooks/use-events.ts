@@ -8,6 +8,12 @@ type Fix = { position: Position; heading: number };
 /** Latest ambulance positions. Maps read this directly, so React does not re-render for movement. */
 export const usePositions = create<Record<string, Fix>>(() => ({}));
 
+/** The last offer or request that ran out, and the last alert raised. */
+export const useNotices = create<{
+  expired: { ambulanceId?: string; caseId?: string } | null;
+  alerts: number;
+}>(() => ({ expired: null, alerts: 0 }));
+
 export function useLiveEvents() {
   const client = useQueryClient();
   useEffect(() => {
@@ -18,11 +24,16 @@ export function useLiveEvents() {
           usePositions.setState({ [e.ambulanceId]: { position: e.position, heading: e.heading ?? 0 } });
         return;
       }
+      if (e.type === 'offer.expired')
+        useNotices.setState({ expired: { ambulanceId: e.ambulanceId, caseId: e.caseId } });
+      if (e.type === 'alert.raised') useNotices.setState((s) => ({ alerts: s.alerts + 1 }));
       if (e.type === 'case.updated') {
         stale('case', e.caseId!);
         stale('cases');
       }
       if (e.type === 'hospital.updated') stale('hospitals');
+      stale('hospital-board');
+      stale('control');
       stale('driver');
     });
   }, [client]);

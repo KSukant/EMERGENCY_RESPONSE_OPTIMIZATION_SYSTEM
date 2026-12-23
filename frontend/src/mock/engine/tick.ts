@@ -1,10 +1,10 @@
 /** Moves every open case to where it should be at time `now`. Driven by timestamps, never by counting. */
-import type { Offer } from '@/shared/api/contract';
 import { legPosition } from '@/shared/lib/path';
 import { acceptOffer, closeCase, driverStep, rejectOffer } from './actions';
-import { chooseAmbulance } from './choose';
-import { isHuman, isOpen, log, nextId, OFFER_MS, setState } from './core';
-import { tickHospital } from './hospital';
+import { syncAlerts } from './alerts';
+import { isHuman, isOpen, isStaffed, log, nextId, setState } from './core';
+import { byUrgency, dispatch } from './dispatch';
+import { acceptRequest, hospitalOf, pendingRequest, tickHospital } from './hospital';
 import { say } from './strings';
 import type { AmbulanceRec, CaseRec, DemoState } from './types';
 
@@ -23,33 +23,6 @@ export function moveAmbulances(s: DemoState, now: number) {
     a.position = at.position;
     a.heading = at.heading;
   }
-}
-
-function dispatch(s: DemoState, c: CaseRec, now: number): boolean {
-  const pick = s.flags.noAmbulance ? null : chooseAmbulance(s, c, now);
-  if (!pick) {
-    // Everyone has said no: ask them again rather than leave the case stuck.
-    if (c.excludedAmbulances.length && !s.flags.noAmbulance) c.excludedAmbulances = [];
-    if (c.noAmbulance) return false;
-    c.noAmbulance = true;
-    log(s, c, 'alert', 'EROS', say.noAmbulance, now);
-    return true;
-  }
-  c.noAmbulance = false;
-  c.ambulanceId = pick.ambulance.id;
-  c.reason.ambulance = pick.reason;
-  c.simAcceptAt = now + 4000 + ((s.seq * 1733) % 4000);
-  const offer: Offer = {
-    id: nextId(s, 'o'),
-    caseId: c.id,
-    target: pick.ambulance.id,
-    expiresAt: now + OFFER_MS,
-    answer: 'pending',
-  };
-  s.offers.push(offer);
-  setState(c, 'offered', now);
-  log(s, c, 'offered', 'EROS', say.offered(pick.ambulance.number), now);
-  return true;
 }
 
 function answerOffer(s: DemoState, c: CaseRec, now: number): boolean {
@@ -103,28 +76,43 @@ function simulateCrew(s: DemoState, c: CaseRec, now: number): boolean {
   return true;
 }
 
+/** Stopping new patients ends by itself; simulated wards keep their own checks fresh. */
+function tickWards(s: DemoState, now: number) {
+  let changed = false;
+  for (const h of s.hospitals) {
+    if (!h.accepting && h.acceptingAgainAt && now >= h.acceptingAgainAt) {
+      h.accepting = true;
+      h.acceptingAgainAt = null;
+      h.stopReason = '';
+      changed = true;
+    }
+    if (isStaffed(h, now)) continue;
+    for (const w of h.checks) if (!w.forced && now - w.confirmedAt > 25 * 60_000) w.confirmedAt = now;
+  }
+  return changed;
+}
+
 export function tick(s: DemoState, now: number): boolean {
   moveAmbulances(s, now);
-  let changed = false;
-  const open = s.cases
-    .filter(isOpen)
-    .sort((a, b) => Number(b.critical) - Number(a.critical) || a.times.new! - b.times.new!);
-  for (const c of open) {
+  let changed = tickWards(s, now);
+  for (const c of s.cases.filter(isOpen).sort(byUrgency)) {
     if (c.state === 'new') {
       setState(c, 'finding_ambulance', now);
       changed = true;
     }
-    if (c.state !== 'handed_over') changed = tickHospital(s, c, now) || changed;
+    if (c.state !== 'handed_over' || pendingRequest(s, c)) changed = tickHospital(s, c, now) || changed;
     // An offer that ran out goes to the next ambulance at once.
     if (c.state === 'offered') changed = answerOffer(s, c, now) || changed;
-    if (c.state === 'finding_ambulance') changed = dispatch(s, c, now) || changed;
-    else if (c.state === 'offered') continue;
     else if (c.state === 'handed_over') {
-      if (now >= c.stepDueAt) {
+      const h = hospitalOf(s, c);
+      // Signed-in staff close the case themselves with "Patient received".
+      if (h && !isStaffed(h, now) && now >= c.stepDueAt) {
+        acceptRequest(s, c, h.name, now);
         closeCase(s, c, now);
         changed = true;
       }
-    } else changed = simulateCrew(s, c, now) || changed;
+    } else if (c.state !== 'finding_ambulance') changed = simulateCrew(s, c, now) || changed;
   }
-  return changed;
+  changed = dispatch(s, now) || changed;
+  return syncAlerts(s, now) || changed;
 }

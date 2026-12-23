@@ -1,8 +1,17 @@
 /** Made-up city data: 8 hospitals, 20 ambulances, one demo user per role, 3 past cases. */
-import type { Hospital, Speciality, Ward } from '@/shared/api/contract';
+import type { Speciality, Ward } from '@/shared/api/contract';
 import { toPosition, type Point } from '@/shared/lib/city-plan';
 import { badgeFor } from '../engine/badge';
-import type { AmbulanceRec, CaseRec, DemoState, UserRec } from '../engine/types';
+import { makeBeds } from '../engine/beds';
+import { say } from '../engine/strings';
+import {
+  STATE_VERSION,
+  type AmbulanceRec,
+  type CaseRec,
+  type DemoState,
+  type HospitalRec,
+  type UserRec,
+} from '../engine/types';
 
 export const DEMO_PASSWORD = 'demo1234';
 export const DEMO_PHONES = {
@@ -11,6 +20,8 @@ export const DEMO_PHONES = {
   hospital: '9000000003',
   control: '9000000004',
 };
+/** Staff of a second hospital; they log in with the phone and the same password. */
+export const SECOND_HOSPITAL_PHONE = '9000000005';
 
 type Row = [
   id: string,
@@ -30,28 +41,34 @@ const HOSPITALS: Row[] = [
   ['h7', 'Greenfield Medical', [-58, -6], ['birth', 'general'], [0, 2, 7, 2]],
   ['h8', 'Marina Care', [30, 6], ['crash', 'breathing', 'general'], [1, 1, 4, 0]],
 ];
-const TOTALS: Record<Ward, number> = { icu: 8, emergency: 10, general: 16, labour: 4 };
-
-const hospital = ([id, name, at, specialists, free]: Row, now: number): Hospital => {
-  const bed = (ward: Ward, n: number) => ({ total: TOTALS[ward], free: n, updatedAt: now });
+const hospital = ([id, name, at, specialists, free]: Row, i: number, now: number): HospitalRec => {
   const has = (s: Speciality) => specialists.includes(s);
+  const doctor = (s: Speciality) => (i === 0 ? say.doctor[s] : `Dr. ${say.otherDoctors[i - 1]}`);
+  const wards: Record<Ward, number> = { icu: free[0], emergency: free[1], general: free[2], labour: free[3] };
   return {
     id,
     name,
     position: toPosition(at),
     gate: '2',
-    beds: {
-      icu: bed('icu', free[0]),
-      emergency: bed('emergency', free[1]),
-      general: bed('general', free[2]),
-      labour: bed('labour', free[3]),
-    },
+    beds: makeBeds(id, wards, now),
+    checks: (Object.keys(wards) as Ward[]).map((ward) => ({ ward, confirmedAt: now })),
+    humanSeenAt: 0,
+    accepting: true,
+    acceptingAgainAt: null,
+    stopReason: '',
     specialists: {
       heart: has('heart'),
       crash: has('crash'),
       breathing: has('breathing'),
       birth: has('birth'),
       general: has('general'),
+    },
+    doctors: {
+      heart: doctor('heart'),
+      crash: doctor('crash'),
+      breathing: doctor('breathing'),
+      birth: doctor('birth'),
+      general: doctor('general'),
     },
   };
 };
@@ -127,6 +144,9 @@ function user(role: UserRec['role'], id: string, name: string, extra: Partial<Us
     name,
     phone: DEMO_PHONES[role],
     role,
+    isAdmin: false,
+    active: true,
+    ambulanceId: null,
     password: DEMO_PASSWORD,
     badge: 'new',
     fakeCount: 0,
@@ -196,6 +216,11 @@ function pastCase(
     stepDueAt: 0,
     shareToken: null,
     actionIds: [],
+    alertAt: min(0),
+    readyAt: min(11),
+    partialHospital: false,
+    redCleared: false,
+    wrongPlace: false,
   };
 }
 
@@ -223,6 +248,7 @@ export function seed(now: number, speed = 10): DemoState {
     })),
   );
   return {
+    version: STATE_VERSION,
     users: [
       user('patient', 'u-patient', 'Arjun Kumar', {
         trueCount: 4,
@@ -232,12 +258,17 @@ export function seed(now: number, speed = 10): DemoState {
           { id: 'father', relation: 'father', name: 'Kumar', age: 81, sex: 'male' },
         ],
       }),
-      user('driver', 'u-driver', 'Ravi'),
+      user('driver', 'u-driver', 'Ravi', { ambulanceId: 'a07' }),
       user('hospital', 'u-hospital', 'Priya', { hospitalId: 'h1' }),
-      user('control', 'u-control', 'Control desk'),
+      user('hospital', 'u-hospital2', 'Joseph', { hospitalId: 'h4', phone: SECOND_HOSPITAL_PHONE }),
+      user('control', 'u-control', 'Control desk', { isAdmin: true }),
     ],
     ambulances: DRIVERS.map((_, i) => ambulance(i, now)),
-    hospitals: HOSPITALS.map((r) => hospital(r, now)),
+    hospitals: HOSPITALS.map((r, i) => hospital(r, i, now)),
+    requests: [],
+    alerts: [],
+    reviews: [],
+    audit: [],
     cases,
     offers: [],
     events,

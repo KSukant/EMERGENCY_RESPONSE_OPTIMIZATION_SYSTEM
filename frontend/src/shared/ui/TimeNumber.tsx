@@ -15,7 +15,7 @@ export function TimeNumber({
   const digits = typeof value === 'number';
   return (
     <div className={cx('flex flex-wrap items-end gap-x-3', className)}>
-      <span className={cx('big', digits ? 'text-[5.25rem]' : 'text-[3.375rem]')}>
+      <span className={cx('big', digits ? 'text-[5.25rem]' : 'text-[3.375rem] leading-[1.15]')}>
         {value}
         {unit && <small className="ml-1 text-[0.24em] font-bold tracking-normal">{unit}</small>}
       </span>

@@ -1,15 +1,16 @@
 import type { CaseState, Position } from '@/shared/api/contract';
-import { pathOf } from '@/shared/lib/path';
+import { METRES_PER_SECOND, pathOf } from '@/shared/lib/path';
 import { METRES_PER_UNIT } from '@/shared/lib/city-plan';
 import { roadRoute } from '@/shared/lib/roads';
-import type { AmbulanceRec, CaseRec, DemoState } from './types';
+
+export { roadMetres, roadSeconds } from '@/shared/lib/roads';
+import type { AmbulanceRec, CaseRec, DemoState, HospitalRec } from './types';
 
 export const OFFER_MS = 30_000;
 /** GPS older than this is not trusted. */
 export const FRESH_MS = 60_000;
 /** A driver tab in the background may report only once a minute. */
 export const HUMAN_MS = 75_000;
-const METRES_PER_SECOND = 30 / 3.6;
 
 export const OPEN: CaseState[] = [
   'new',
@@ -40,11 +41,6 @@ export function makeLeg(s: DemoState, from: Position, to: Position, now: number)
   return { points, startedAt: now, duration: Math.max(1000, (metres / METRES_PER_SECOND / s.speed) * 1000) };
 }
 
-/** Road time in real-world seconds, for choosing and for showing minutes. */
-export const roadSeconds = (from: Position, to: Position) =>
-  (pathOf(roadRoute(from, to)).total * METRES_PER_UNIT) / METRES_PER_SECOND;
-
-export const roadMetres = (from: Position, to: Position) =>
-  pathOf(roadRoute(from, to)).total * METRES_PER_UNIT;
-
 export const isHuman = (a: AmbulanceRec, now: number) => a.humanSeenAt > 0 && now - a.humanSeenAt < HUMAN_MS;
+/** Signed-in staff answer for their own hospital; the simulator then leaves it alone. */
+export const isStaffed = (h: HospitalRec, now: number) => h.humanSeenAt > 0 && now - h.humanSeenAt < HUMAN_MS;

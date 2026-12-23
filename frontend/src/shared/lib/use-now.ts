@@ -5,7 +5,13 @@ export function useNow(every = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), every);
-    return () => clearInterval(id);
+    // a background tab's timers are slowed down, so catch up the moment it is seen again
+    const wake = () => document.visibilityState === 'visible' && setNow(Date.now());
+    document.addEventListener('visibilitychange', wake);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', wake);
+    };
   }, [every]);
   return now;
 }

@@ -47,3 +47,14 @@ Done in Edge; results in CHECK_REPORT.md. Scripts and pictures are in `.check/` 
 
 ## Next step
 PART 1 is checked. Wait for the owner before PART 2.
+
+## PART 2
+- [x] M1 open flaws from PART 1
+- [x] M2 contract and demo server (contract.ts and contract-desk.ts)
+- [x] M3 hospital app
+- [x] M4 control room
+- [x] M5 many patients at once (mock/engine/match.ts, dispatch.ts)
+- [x] M6 admin
+- [x] M7 browser check and fix; type check, lint, build and 10 tests pass
+- [x] M8 docs and report
+Next step: none. PART 2 is finished. Nothing is committed or pushed.

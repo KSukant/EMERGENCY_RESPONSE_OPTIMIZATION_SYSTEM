@@ -3,7 +3,7 @@ import { toPoint, toPosition, type Point } from '@/shared/lib/city-plan';
 import { along, legProgress, pathOf } from '@/shared/lib/path';
 import type { Camera, CityMap, MapAmbulance, MapScene } from './city-map';
 import { drawCity, readPalette, type Palette, type View } from './draw-city';
-import { drawFlag, drawHospital, drawPin, drawVan } from './draw-marks';
+import { drawArc, drawFlag, drawHospital, drawPin, drawVan } from './draw-marks';
 
 const GLIDE_MS = 1000;
 type Drawn = { point: Point; heading: number };
@@ -56,7 +56,10 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
     return t;
   }
 
-  function aim(w: number, h: number, drawn: Map<string, Drawn>): View {
+  function aim(width: number, height: number, drawn: Map<string, Drawn>): View {
+    const inset = camera.inset ?? { left: 0, right: 0, bottom: 0 };
+    const w = width - inset.left - inset.right;
+    const h = height - inset.bottom;
     const anchorY = camera.anchorY ?? 0.5;
     let rot = camera.rotation ?? 0;
     let s = camera.zoom ?? 10;
@@ -75,7 +78,7 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       const spanZ = Math.max(...zs) - Math.min(...zs) + 10;
       s = Math.max(2.5, Math.min(camera.zoom ?? 14, w / spanX, h / spanZ));
     }
-    return { x, z, rot, s, ax: w / 2, ay: h * anchorY };
+    return { x, z, rot, s, ax: inset.left + w / 2, ay: h * anchorY };
   }
 
   /** Ease the camera so changes of target do not jump. */
@@ -135,13 +138,18 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       const shown = fills.get(hos.id) ?? hos.fill;
       const fill = calm.matches ? hos.fill : shown + (hos.fill - shown) * 0.08;
       fills.set(hos.id, fill);
-      drawHospital(k, c, ...screen(v, toPoint(hos.position)), fill, small ? 24 : camera.headingUp ? 54 : 34);
+      const size = small || camera.compact ? 24 : camera.headingUp ? 54 : 34;
+      drawHospital(k, c, ...screen(v, toPoint(hos.position)), fill, size);
     }
-    if (scene.pin) drawPin(k, c, ...screen(v, toPoint(scene.pin)), calm.matches ? 0.25 : (now / 1800) % 1);
+    const phase = calm.matches ? 0.25 : (now / 1800) % 1;
+    for (const line of scene.lines ?? []) {
+      drawArc(k, c, screen(v, toPoint(line.from)), screen(v, toPoint(line.to)), line.text, line.tone);
+    }
+    for (const p of [scene.pin, ...(scene.pins ?? [])]) if (p) drawPin(k, c, ...screen(v, toPoint(p)), phase);
     for (const a of scene.ambulances) {
       const t = drawn.get(a.id)!;
       const [X, Y] = screen(v, t.point);
-      const length = camera.headingUp ? 62 : camera.follow || camera.fit ? 46 : 30;
+      const length = camera.compact ? 30 : camera.headingUp ? 62 : camera.follow || camera.fit ? 46 : 30;
       drawVan(
         k,
         c,

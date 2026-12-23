@@ -101,6 +101,7 @@ export const driver = {
     secondSent: 'Already requested',
     noPhone: 'The caller gave no phone number',
     tried: 'I tried to reach the caller',
+    answered: 'The caller answered my call',
   },
   log: { title: 'Trips', today: 'Today', past: 'Earlier', none: 'No trips yet', noneToday: 'No trips today' },
 };

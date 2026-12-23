@@ -14,7 +14,7 @@ function send(a: DriverAction) {
       ? { step: a.step, actionId, at }
       : a.kind === 'crew-report'
         ? { ...a.report, actionId, at }
-        : { kind: a.problem, callAttempted: a.callAttempted, actionId, at };
+        : { kind: a.problem, callAttempted: a.callAttempted, callAnswered: a.callAnswered, actionId, at };
   return api('POST', `/cases/${a.caseId}/${a.kind}`, CaseDetail, body);
 }
 

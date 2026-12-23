@@ -80,6 +80,8 @@ const useUserMutation = <V>(call: (v: V) => Promise<User>) =>
 export const useUpdateMe = () =>
   useUserMutation((savedPeople: SavedPerson[]) => api('PATCH', '/me', User, { savedPeople }));
 export const useAppeal = () =>
-  useUserMutation((caseId: string) => api('POST', `/reports/${caseId}/appeal`, User));
+  useUserMutation((v: { caseId: string; text: string }) =>
+    api('POST', `/reports/${v.caseId}/appeal`, User, { text: v.text }),
+  );
 /** Counts and badge change when cases close, so profile screens ask again. */
 export const useRefreshMe = () => useUserMutation(() => api('GET', '/me', User));

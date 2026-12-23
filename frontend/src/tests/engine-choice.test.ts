@@ -18,7 +18,8 @@ describe('1. choosing', () => {
     expect(names).not.toContain('Harbour Clinic'); // no heart doctor
     expect(names).not.toContain('Riverside Hospital'); // no ICU bed
     expect(names).toContain('Coastline Hospital');
-    s.hospitals.find((h) => h.name === 'Coastline Hospital')!.beds.icu.free = 0;
+    for (const bed of s.hospitals.find((h) => h.name === 'Coastline Hospital')!.beds)
+      if (bed.ward === 'icu') bed.state = 'in_use';
     expect(eligibleHospitals(s, c).map((h) => h.name)).not.toContain('Coastline Hospital');
   });
 });

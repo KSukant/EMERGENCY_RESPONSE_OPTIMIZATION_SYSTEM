@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { useCase } from '@/shared/api/hooks/use-cases';
 import { useDriverState } from '@/shared/api/hooks/use-driver';
+import { useNotices } from '@/shared/api/hooks/use-events';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { OfflineBanner } from '@/shared/ui/OfflineBanner';
 import { PageShell } from '@/shared/ui/PageShell';
@@ -24,11 +25,12 @@ export default function DriverHomePage() {
   const presence = usePresence(!!d?.ambulance.onDuty);
   useActions();
   const queued = useQueue((s) => s.items.length);
-  const passed = d?.passedOfferId;
+  const expired = useNotices((s) => s.expired);
+  const mine = d?.ambulance.id;
 
   useEffect(() => {
-    if (passed) toast(t.offer.passed);
-  }, [passed]);
+    if (expired?.ambulanceId && expired.ambulanceId === mine) toast(t.offer.passed);
+  }, [expired, mine]);
 
   const offer = d?.offer;
   const driving = d?.caseId && current.data;
@@ -79,7 +81,7 @@ export default function DriverHomePage() {
               <Skeleton />
             ))}
           {driving ? (
-            <Driving key={current.data!.id} c={current.data!} awake={presence.awake} />
+            <Driving key={current.data!.id} c={current.data!} presence={presence} />
           ) : (
             d && !d.caseId && <OnStandby d={d} presence={presence} />
           )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CaseDetail } from '@/shared/api/contract';
 import { caseMap } from '@/shared/lib/case-view';
-import { metresBetween, NEAR_METRES } from '@/shared/lib/path';
+import { etaSeconds, metresBetween, NEAR_METRES } from '@/shared/lib/path';
 import { clock, minutes } from '@/shared/lib/time';
 import { useNow } from '@/shared/lib/use-now';
 import { MapView } from '@/shared/map/MapView';
@@ -10,14 +10,16 @@ import { Button } from '@/shared/ui/Button';
 import { StatusStrip } from '@/shared/ui/StatusStrip';
 import { ui } from '@/shared/ui/strings';
 import { useActions, withWaiting } from '../hooks/use-actions';
+import type { Presence } from '../hooks/use-presence';
 import { driver } from '../strings';
 import { CrewForm } from './CrewForm';
+import { GpsSwitch } from './GpsSwitch';
 import { ProblemSheet } from './ProblemSheet';
 import { TurnBox } from './TurnBox';
 
 const t = driver.drive;
 
-export function Driving({ c: server, awake }: { c: CaseDetail; awake: boolean }) {
+export function Driving({ c: server, presence }: { c: CaseDetail; presence: Presence }) {
   const { act, waiting } = useActions();
   const c = withWaiting(server, waiting);
   const now = useNow();
@@ -39,7 +41,8 @@ export function Driving({ c: server, awake }: { c: CaseDetail; awake: boolean })
   const away = target && c.ambulance ? Math.round(metresBetween(c.ambulance.position, target)) : 0;
   // "Patient is in" happens where the driver already is, so only arrivals are checked.
   const far = away > NEAR_METRES && step !== 'picked';
-  const eta = minutes((state === 'to_patient' ? c.etaToPatient : c.etaToHospital) ?? 0);
+  const sent = state === 'to_patient' ? c.etaToPatient : c.etaToHospital;
+  const eta = minutes(sent !== null && leg ? etaSeconds(leg, now) : (sent ?? 0));
   const map = caseMap(c);
 
   const title =
@@ -120,7 +123,8 @@ export function Driving({ c: server, awake }: { c: CaseDetail; awake: boolean })
             onSend={(report) => act({ kind: 'crew-report', caseId: c.id, report })}
           />
         )}
-        {!awake && <p className="text-sm font-semibold">{driver.noWakeLock}</p>}
+        <GpsSwitch presence={presence} />
+        {!presence.awake && <p className="text-sm font-semibold">{driver.noWakeLock}</p>}
         <StatusStrip tone={ready ? 'ready' : 'wait'}>{strip}</StatusStrip>
         {far && askedFar === step && (
           <p role="alert" className="text-sm font-semibold">
@@ -158,7 +162,9 @@ export function Driving({ c: server, awake }: { c: CaseDetail; awake: boolean })
         c={c}
         open={problem}
         onClose={() => setProblem(false)}
-        onSend={(kind, callAttempted) => act({ kind: 'problem', caseId: c.id, problem: kind, callAttempted })}
+        onSend={(problem, callAttempted, callAnswered) =>
+          act({ kind: 'problem', caseId: c.id, problem, callAttempted, callAnswered })
+        }
       />
     </div>
   );

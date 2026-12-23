@@ -1,6 +1,25 @@
 import type { Ambulance, Case, CaseEvent, Hospital, Offer, User } from '@/shared/api/contract';
+import type {
+  Alert,
+  AuditEntry,
+  Bed,
+  FakeReview,
+  HospitalRequest,
+  WardCheck,
+} from '@/shared/api/contract-desk';
 
-export type UserRec = User & { password: string; trueSinceFake: number };
+export type UserRec = User & { password: string; trueSinceFake: number; ambulanceId: string | null };
+
+/** Ward counts are never stored: they are counted from the beds. */
+export type HospitalRec = Omit<Hospital, 'beds'> & {
+  beds: Bed[];
+  /** forced: left old on purpose by the demo tools, so staff are asked about it */
+  checks: (WardCheck & { forced?: boolean })[];
+  /** last time signed-in staff reported in; 0 means simulated */
+  humanSeenAt: number;
+};
+
+export type AlertRec = Alert & { key: string; cleared: boolean };
 
 export type AmbulanceRec = Ambulance & {
   /** last time a real driver tab reported in; 0 means simulated */
@@ -20,6 +39,12 @@ export type CaseRec = Omit<Case, 'etaToPatient' | 'etaToHospital' | 'hospitalNam
   stepDueAt: number;
   shareToken: string | null;
   actionIds: string[];
+  /** when this hospital was first asked, and when bed and doctor were both ready */
+  alertAt: number | null;
+  readyAt: number | null;
+  partialHospital: boolean;
+  redCleared: boolean;
+  wrongPlace: boolean;
 };
 
 export type Flags = {
@@ -32,10 +57,18 @@ export type Flags = {
   serverError: boolean;
 };
 
+/** Raise when the saved shape changes: older saved data is then thrown away. */
+export const STATE_VERSION = 2;
+
 export type DemoState = {
+  version: number;
   users: UserRec[];
   ambulances: AmbulanceRec[];
-  hospitals: Hospital[];
+  hospitals: HospitalRec[];
+  requests: HospitalRequest[];
+  alerts: AlertRec[];
+  reviews: FakeReview[];
+  audit: AuditEntry[];
   cases: CaseRec[];
   offers: Offer[];
   events: CaseEvent[];

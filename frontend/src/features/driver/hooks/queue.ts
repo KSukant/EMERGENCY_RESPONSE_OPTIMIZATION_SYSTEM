@@ -6,7 +6,7 @@ import type { CrewReport, DriverStep, ProblemKind } from '@/shared/api/contract'
 export type DriverAction = { actionId: string; caseId: string; at: number } & (
   | { kind: 'status'; step: DriverStep }
   | { kind: 'crew-report'; report: CrewReport }
-  | { kind: 'problem'; problem: ProblemKind; callAttempted: boolean }
+  | { kind: 'problem'; problem: ProblemKind; callAttempted: boolean; callAnswered?: boolean }
 );
 
 export type NewAction = DriverAction extends infer A

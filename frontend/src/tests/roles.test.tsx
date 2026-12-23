@@ -30,6 +30,8 @@ const user = (role: Role): User => ({
   savedPeople: [],
   hospitalId: null,
   fakeReports: [],
+  isAdmin: false,
+  active: true,
 });
 
 async function landsOn(path: string, expected: string) {

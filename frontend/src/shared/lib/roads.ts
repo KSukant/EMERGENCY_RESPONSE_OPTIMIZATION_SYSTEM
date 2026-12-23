@@ -1,6 +1,7 @@
 /** Road routing on the model city's street grid, driving on the left. */
 import type { Position } from '@/shared/api/contract';
-import { toPoint, toPosition, XS, XX, ZS, ZZ, type Point } from './city-plan';
+import { METRES_PER_UNIT, toPoint, toPosition, XS, XX, ZS, ZZ, type Point } from './city-plan';
+import { METRES_PER_SECOND, pathOf } from './path';
 
 const LANE = 0.62;
 const CORNER = 1.5;
@@ -85,3 +86,9 @@ export function roadRoute(from: Position, to: Position): Position[] {
   const line = pts.length > 1 ? smooth(keepLeft(pts)) : [pts[0], pts[0]];
   return line.map(toPosition);
 }
+
+export const roadMetres = (from: Position, to: Position) =>
+  pathOf(roadRoute(from, to)).total * METRES_PER_UNIT;
+
+/** Road time in real-world seconds, for choosing and for showing minutes. */
+export const roadSeconds = (from: Position, to: Position) => roadMetres(from, to) / METRES_PER_SECOND;

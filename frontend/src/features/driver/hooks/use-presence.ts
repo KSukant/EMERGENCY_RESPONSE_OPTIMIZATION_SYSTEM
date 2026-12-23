@@ -7,6 +7,8 @@ export type GpsNote = 'blocked' | 'outside' | null;
 const KEY = 'eros.driver.realGps';
 
 /** Where positions come from while on duty, and whether the screen can be kept awake. */
+export type Presence = ReturnType<typeof usePresence>;
+
 export function usePresence(onDuty: boolean) {
   const [realGps, setRealGps] = useState(() => !DEMO_MODE || sessionStorage.getItem(KEY) === '1');
   const [gpsNote, setGpsNote] = useState<GpsNote>(null);

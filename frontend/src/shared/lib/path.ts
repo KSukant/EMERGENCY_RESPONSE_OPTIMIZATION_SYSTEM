@@ -43,6 +43,13 @@ export function legPosition(leg: Leg, now: number) {
   return { position: toPosition(point), heading };
 }
 
+/** The speed every demo drive assumes: 30 km/h. */
+export const METRES_PER_SECOND = 30 / 3.6;
+
+/** Road seconds still to drive at time `now`, worked out from the saved start time. */
+export const etaSeconds = (leg: Leg, now: number) =>
+  ((1 - legProgress(leg, now)) * pathOf(leg.points).total * METRES_PER_UNIT) / METRES_PER_SECOND;
+
 export const metresBetween = (a: Position, b: Position) => {
   const p = toPoint(a);
   const q = toPoint(b);

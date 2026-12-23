@@ -21,6 +21,10 @@ export type MapScene = {
   route: Leg | null;
   pin: Position | null;
   hospitals: { id: string; position: Position; fill: number }[];
+  /** more people waiting, besides `pin` */
+  pins?: Position[];
+  /** who would go to whom, drawn as arcs */
+  lines?: { from: Position; to: Position; text: string; tone: 'move' | 'need' }[];
   labels: { position: Position; text: string; tone: 'ready' | 'busy' | 'ink' }[];
 };
 
@@ -36,6 +40,10 @@ export type Camera = {
   follow?: string;
   /** turn the map so the followed ambulance drives up the screen */
   headingUp?: boolean;
+  /** pixels covered by panels, so nothing that matters hides under them */
+  inset?: { left: number; right: number; bottom: number };
+  /** smaller marks, for a whole-city view */
+  compact?: boolean;
   /** where on the height the centre sits, 0 to 1 */
   anchorY?: number;
 };

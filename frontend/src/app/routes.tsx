@@ -45,9 +45,11 @@ export const routes: RouteObject[] = [
       ]),
       guarded('hospital', [
         { path: '/hospital', lazy: page(() => import('@/features/hospital/pages/HospitalHomePage')) },
+        { path: '/hospital/history', lazy: page(() => import('@/features/hospital/pages/HistoryPage')) },
       ]),
       guarded('control', [
         { path: '/control', lazy: page(() => import('@/features/control/pages/ControlHomePage')) },
+        { path: '/control/admin', lazy: page(() => import('@/features/control/pages/AdminPage')) },
       ]),
       ...devRoutes,
       { path: '*', element: <NotFoundPage /> },

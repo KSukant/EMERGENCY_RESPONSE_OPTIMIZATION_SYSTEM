@@ -4,14 +4,18 @@ import type {
   Case,
   CaseDetail,
   DriverState,
+  Hospital,
   LiveView,
   OfferCard,
   User,
 } from '@/shared/api/contract';
+import type { HospitalBoard } from '@/shared/api/contract-desk';
 import { legProgress } from '@/shared/lib/path';
-import { needs } from '../engine/choose';
+import { freeBeds, WARD_SIZE } from '../engine/beds';
+import { wantedType } from '../engine/choose';
 import { isOpen, roadMetres, roadSeconds } from '../engine/core';
-import type { AmbulanceRec, CaseRec, DemoState, UserRec } from '../engine/types';
+import type { AmbulanceRec, CaseRec, DemoState, HospitalRec, UserRec } from '../engine/types';
+import type { Ward } from '@/shared/api/contract';
 
 export function userView(u: UserRec): User {
   const {
@@ -26,6 +30,8 @@ export function userView(u: UserRec): User {
     savedPeople,
     hospitalId,
     fakeReports,
+    isAdmin,
+    active,
   } = u;
   return {
     id,
@@ -39,6 +45,34 @@ export function userView(u: UserRec): User {
     savedPeople,
     hospitalId,
     fakeReports,
+    isAdmin,
+    active,
+  };
+}
+
+export function hospitalView(h: HospitalRec): Hospital {
+  const { id, name, position, gate, specialists, doctors, accepting, acceptingAgainAt, stopReason } = h;
+  const count = (ward: Ward) => ({
+    total: WARD_SIZE[ward],
+    free: freeBeds(h, ward),
+    updatedAt: Math.max(...h.beds.filter((b) => b.ward === ward).map((b) => b.updatedAt)),
+  });
+  return {
+    id,
+    name,
+    position,
+    gate,
+    specialists,
+    doctors,
+    accepting,
+    acceptingAgainAt,
+    stopReason,
+    beds: {
+      icu: count('icu'),
+      emergency: count('emergency'),
+      general: count('general'),
+      labour: count('labour'),
+    },
   };
 }
 
@@ -58,6 +92,11 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
     stepDueAt,
     shareToken,
     actionIds,
+    alertAt,
+    readyAt,
+    partialHospital,
+    redCleared,
+    wrongPlace,
     ...rest
   } = c;
   void [
@@ -70,6 +109,11 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
     stepDueAt,
     shareToken,
     actionIds,
+    alertAt,
+    readyAt,
+    partialHospital,
+    redCleared,
+    wrongPlace,
   ];
   const left = (leg: CaseRec['legToPatient']) =>
     leg ? ((1 - legProgress(leg, now)) * leg.duration * s.speed) / 1000 : null;
@@ -83,10 +127,11 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
 
 export function detailView(s: DemoState, c: CaseRec, now: number): CaseDetail {
   const a = s.ambulances.find((x) => x.id === c.ambulanceId);
+  const h = s.hospitals.find((x) => x.id === c.hospitalId);
   return {
     ...caseView(s, c, now),
     ambulance: a ? ambulanceView(a) : null,
-    hospital: s.hospitals.find((h) => h.id === c.hospitalId) ?? null,
+    hospital: h ? hospitalView(h) : null,
     driverOffline: !!a && isOpen(c) && c.state !== 'offered' && now - a.lastSeenAt > 40_000,
     events: s.events.filter((e) => e.caseId === c.id),
   };
@@ -105,7 +150,7 @@ export function offerCard(s: DemoState, a: AmbulanceRec, now: number): OfferCard
     address: c.address,
     distanceM: roadMetres(a.position, c.position),
     etaSeconds: roadSeconds(a.position, c.position),
-    needs: c.critical ? 'advanced' : needs[c.type].ambulance,
+    needs: wantedType(c),
     reporter: c.reporter,
   };
 }
@@ -140,5 +185,39 @@ export function liveView(s: DemoState, c: CaseRec, now: number): LiveView {
     legToHospital: d.legToHospital,
     prep: d.prep,
     noAmbulance: d.noAmbulance,
+  };
+}
+
+export function hospitalBoard(s: DemoState, h: HospitalRec, now: number): HospitalBoard {
+  const mine = s.requests.filter((r) => r.hospitalId === h.id);
+  const pending = mine.find((r) => r.answer === 'pending');
+  const asked = s.cases.find((c) => c.id === pending?.caseId);
+  const late = [...mine].reverse().find((r) => r.answer === 'expired' && now - r.expiresAt < 8000);
+  const arrivals = s.cases
+    .filter((c) => isOpen(c) && c.hospitalId === h.id && c.hospitalState !== 'released')
+    .filter((c) => c.hospitalState !== 'asking')
+    .map((c) => detailView(s, c, now));
+  const eta = (c: CaseDetail) =>
+    c.state === 'handed_over'
+      ? 0
+      : (c.etaToHospital ?? (c.etaToPatient ?? 600) + roadSeconds(c.position, h.position));
+  return {
+    hospital: hospitalView(h),
+    beds: h.beds,
+    checks: h.checks.map(({ ward, confirmedAt }) => ({ ward, confirmedAt })),
+    request:
+      pending && asked
+        ? {
+            ...pending,
+            type: asked.type,
+            critical: asked.critical,
+            age: asked.patient.age,
+            sex: asked.patient.sex,
+            address: asked.address,
+            etaSeconds: roadSeconds(asked.position, h.position),
+          }
+        : null,
+    arrivals: arrivals.sort((a, b) => eta(a) - eta(b)),
+    passedRequestId: late?.id ?? null,
   };
 }
