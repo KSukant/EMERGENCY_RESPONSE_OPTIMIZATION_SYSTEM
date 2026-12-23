@@ -1,0 +1,16 @@
+[project]
+name = "eros-backend"
+version = "0.1.0"
+description = "EROS API (skeleton)"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "uvicorn", "pydantic", "pydantic-settings"]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

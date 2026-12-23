@@ -1,0 +1,29 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import { subscribe } from '../client';
+import type { Position } from '../contract';
+
+type Fix = { position: Position; heading: number };
+/** Latest ambulance positions. Maps read this directly, so React does not re-render for movement. */
+export const usePositions = create<Record<string, Fix>>(() => ({}));
+
+export function useLiveEvents() {
+  const client = useQueryClient();
+  useEffect(() => {
+    const stale = (...key: string[]) => void client.invalidateQueries({ queryKey: key });
+    return subscribe((e) => {
+      if (e.type === 'ambulance.moved') {
+        if (e.ambulanceId && e.position)
+          usePositions.setState({ [e.ambulanceId]: { position: e.position, heading: e.heading ?? 0 } });
+        return;
+      }
+      if (e.type === 'case.updated') {
+        stale('case', e.caseId!);
+        stale('cases');
+      }
+      if (e.type === 'hospital.updated') stale('hospitals');
+      stale('driver');
+    });
+  }, [client]);
+}

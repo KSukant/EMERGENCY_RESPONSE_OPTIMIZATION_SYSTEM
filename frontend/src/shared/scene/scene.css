@@ -1,0 +1,53 @@
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  will-change: transform;
+}
+.tag.on {
+  opacity: 1;
+}
+.tag i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--ink);
+}
+.tag b {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  padding: 8px 10px;
+  border-radius: 3px 3px 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.tag.bed b {
+  background: var(--line);
+  color: var(--ink);
+  padding: 6px 9px;
+}
+.tag.bed i {
+  background: var(--field);
+}
+.tag.free b {
+  background: var(--ready);
+  color: var(--page);
+}
+.tag.free i {
+  background: var(--ready);
+}
+@media (max-width: 860px) {
+  .tag b {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}

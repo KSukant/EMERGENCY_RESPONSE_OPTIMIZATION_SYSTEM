@@ -1,0 +1,111 @@
+/** Ambulance, patient pin, hospital and flags, drawn at fixed screen sizes. */
+import type { Palette } from './draw-city';
+
+type Ctx = CanvasRenderingContext2D;
+
+export function drawVan(
+  k: Ctx,
+  c: Palette,
+  X: number,
+  Y: number,
+  angle: number,
+  length: number,
+  label: string,
+  blink: boolean,
+) {
+  k.save();
+  k.translate(X, Y);
+  k.rotate(angle);
+  k.scale(length / 44, length / 44);
+  const box = (x: number, y: number, w: number, h: number, r: number, fill: string) => {
+    k.fillStyle = fill;
+    k.beginPath();
+    k.roundRect(x, y, w, h, r);
+    k.fill();
+  };
+  box(-21, -9, 45, 24, 6, c.vanShadow);
+  box(-24, -12.5, 48, 25, 7, c.edge);
+  box(-22, -10.5, 44, 21, 5.5, c.move);
+  box(9.5, -8.5, 6, 17, 2, c.vanGlass);
+  k.fillStyle = blink ? c.vanWhite : c.vanLamp;
+  k.fillRect(3.5, -8, 3.5, 7);
+  k.fillStyle = blink ? c.vanLamp : c.vanWhite;
+  k.fillRect(3.5, 1, 3.5, 7);
+  if (label) {
+    k.fillStyle = c.vanWhite;
+    k.fillRect(-18, -7, 17, 14);
+    k.translate(-9.5, 0);
+    if (Math.cos(angle) < -0.01) k.rotate(Math.PI);
+    k.fillStyle = c.vanLabel;
+    k.font = '800 11.5px "Archivo Variable",Arial';
+    k.textAlign = 'center';
+    k.textBaseline = 'middle';
+    k.fillText(label, 0, 0.8);
+  }
+  k.restore();
+}
+
+/** `phase` in 0..1 drives the two rings; null keeps them still. */
+export function drawPin(k: Ctx, c: Palette, X: number, Y: number, phase: number) {
+  for (const o of [0, 0.5]) {
+    const p = (phase + o) % 1;
+    k.globalAlpha = 1 - p;
+    k.strokeStyle = c.need;
+    k.lineWidth = 2.5;
+    k.beginPath();
+    k.arc(X, Y, 10 + p * 26, 0, 7);
+    k.stroke();
+  }
+  k.globalAlpha = 1;
+  for (const [r, fill] of [
+    [14, c.edge],
+    [11, c.need],
+  ] as const) {
+    k.fillStyle = fill;
+    k.beginPath();
+    k.arc(X, Y, r, 0, 7);
+    k.fill();
+  }
+}
+
+/** A hospital fills with green as its bed and doctor get ready. */
+export function drawHospital(k: Ctx, c: Palette, X: number, Y: number, fill: number, size: number) {
+  const a = size / 2;
+  k.save();
+  k.translate(X, Y);
+  k.fillStyle = c.edge;
+  k.beginPath();
+  k.roundRect(-a - 3, -a - 3, size + 6, size + 6, 9);
+  k.fill();
+  k.beginPath();
+  k.roundRect(-a, -a, size, size, 7);
+  k.clip();
+  k.fillStyle = c.hosp;
+  k.fillRect(-a, -a, size, size);
+  k.fillStyle = c.ready;
+  k.fillRect(-a, a - size * fill, size, size * fill);
+  k.restore();
+  const q = size * 0.15;
+  const l = size * 0.3;
+  k.fillStyle = fill > 0.6 ? c.edge : c.ready;
+  k.fillRect(X - q / 1.6, Y - l, q * 1.25, l * 2);
+  k.fillRect(X - l, Y - q / 1.6, l * 2, q * 1.25);
+  k.strokeStyle = c.ready;
+  k.lineWidth = 2;
+  k.beginPath();
+  k.roundRect(X - a, Y - a, size, size, 7);
+  k.stroke();
+}
+
+export function drawFlag(k: Ctx, X: number, Y: number, text: string, bg: string, fg: string) {
+  k.font = '600 14px "Archivo Variable",Arial';
+  k.textAlign = 'left';
+  k.textBaseline = 'middle';
+  const w = k.measureText(text).width + 18;
+  k.fillStyle = bg;
+  k.beginPath();
+  k.roundRect(X, Y - 14, w, 28, 4);
+  k.fill();
+  k.fillStyle = fg;
+  k.fillText(text, X + 9, Y + 1);
+}

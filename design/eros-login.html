@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EROS login</title>
+<meta name="claude:search" content="Login page for EROS, an ambulance dispatch demo. A white 3D scale model of a city shows an ambulance driving to a patient and then to a hospital that turns green when its bed is ready. The visitor picks patient, driver, hospital or control room, the camera flies to that view, and the login fields open. The control room view turns the city to night. Interactive 3D landing and sign-in screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light;--page:#fff;--ink:#10161d;--soft:#55616e;--line:#d9dee3;--field:#7d8995;--need:#d7263d;--move:#1f5be0;--ready:#0b7a53;--panel:460px}
+.night{color-scheme:dark;--page:#0b1420;--ink:#eef3f8;--soft:#9fb0c2;--line:#26364a;--field:#6f8299;--move:#7ba6ff;--ready:#46d39a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;transition:background-color .9s,color .9s}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--move);outline-offset:3px;border-radius:6px}
+svg{display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{position:fixed;inset:0;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .8s;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--panel) - 170px),transparent calc(100% - var(--panel) + 10px));mask-image:linear-gradient(90deg,#000 calc(100% - var(--panel) - 170px),transparent calc(100% - var(--panel) + 10px))}
+.stage.on canvas{opacity:1}
+.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left}
+.tag{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s;pointer-events:none;will-change:transform}
+.tag.on{opacity:1}
+.tag i{position:absolute;left:0;bottom:0;width:1.5px;background:var(--ink)}
+.tag b{position:absolute;left:0;white-space:nowrap;background:var(--ink);color:var(--page);font-weight:600;font-size:14px;line-height:1;padding:8px 10px;border-radius:3px 3px 3px 0;font-variant-numeric:tabular-nums}
+.tag.bed b{background:var(--line);color:var(--ink);padding:6px 9px}.tag.bed i{background:var(--field)}.tag.free b{background:var(--ready);color:#07150f}.tag.free i{background:var(--ready)}
+.under{position:fixed;left:28px;bottom:22px;display:flex;align-items:center;gap:14px;font-size:14px;color:var(--soft)}
+.under>span{background:var(--page);padding:4px 8px;border-radius:4px;transition:background-color .9s}
+.under button:not([hidden]){display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--field);border-radius:50%;background:var(--page);color:var(--ink)}
+</style>
+<div class="stage" id="stage" role="img" aria-label="White scale model of a city. An ambulance drives to a patient, then to a hospital that turns green because its bed is ready.">
+  <div class="tag" id="tPin"><i></i><b></b></div>
+  <div class="tag" id="tHos"><i></i><b></b></div>
+  <div class="tag" id="tAmb"><i></i><b></b></div>
+</div>
+<div class="under"><button id="play" type="button" aria-label="Pause the city"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path id="playIcon" d="M3 2h3.5v12H3zM9.500 2H13v12H9.500z"/></svg></button><span>Model city with a made-up case</span></div>
+
+<style>
+main{position:relative;margin-left:auto;width:var(--panel);min-height:100%;padding:clamp(22px,4.4vh,48px) 48px clamp(18px,3vh,32px) 20px;display:flex;flex-direction:column}
+.mark{font-stretch:125%;font-weight:800;font-size:22px;letter-spacing:.01em;line-height:1}
+h1{font-stretch:112%;font-weight:700;font-size:clamp(27px,4.3vh,40px);line-height:1.06;letter-spacing:-.018em;margin:clamp(18px,3.9vh,52px) 0 clamp(16px,2.5vh,28px);text-wrap:balance}
+.sos{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:10px 18px;border:0;border-radius:10px;background:var(--need);color:#fff;text-align:left;transition:transform .12s,background-color .2s}
+.sos:hover{background:#bd1c32}.sos:active{transform:scale(.985)}
+.sos b{display:block;font-stretch:108%;font-weight:700;font-size:19px;line-height:1.2}
+.sos span span{font-size:15px}
+h2{font-size:16px;font-weight:600;margin:clamp(16px,2.4vh,30px) 0 6px}
+.role{border-top:1.5px solid var(--line);transition:border-color .9s}
+.role:last-of-type{border-bottom:1.5px solid var(--line)}
+.pick{display:grid;grid-template-columns:28px 1fr 20px;align-items:center;gap:14px;width:100%;min-height:clamp(52px,7vh,64px);padding:6px 0;border:0;background:none;text-align:left}
+.pick b{font-weight:600;font-size:17px;display:block;line-height:1.25}
+.pick small{font-size:14px;color:var(--soft);line-height:1.3;display:block}
+.pick .go{transition:transform .25s;color:var(--soft)}
+.pick:hover .go{transform:translateX(3px)}
+.pick[aria-expanded=true] .go{transform:rotate(90deg);color:var(--ink)}
+.open .pick small{display:none}.open .pick[aria-expanded=true] small{display:block}
+.open .pick{min-height:46px}
+.slot{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+.slot.show{grid-template-rows:1fr}
+.slot>div{overflow:hidden;visibility:hidden;transition:visibility .3s}
+.slot.show>div{visibility:visible}
+form{padding:2px 2px 14px 42px;display:grid;gap:10px}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
+.box{position:relative}
+input{width:100%;height:48px;border:1.5px solid var(--field);border-radius:8px;background:transparent;padding:0 14px;font-size:16px}
+input:focus{outline:none;border-color:var(--move);box-shadow:0 0 0 3px color-mix(in srgb,var(--move) 26%,transparent)}
+input[aria-invalid=true]{border-color:var(--ink);border-width:2px}
+.eye{position:absolute;right:4px;top:4px;height:40px;padding:0 12px;border:0;background:none;font-size:14px;font-weight:600}
+.err{font-size:14px;font-weight:500;margin:5px 0 0;min-height:0}
+.err:empty{display:none}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:2px}
+.enter{height:50px;border:0;border-radius:8px;background:var(--move);color:#fff;font-weight:700;font-size:16px;transition:transform .12s,filter .2s}
+.night .enter{color:#0b1420}
+.enter:hover{filter:brightness(.92)}.enter:active{transform:scale(.985)}
+.demo{height:50px;padding:0 16px;border:1.5px solid var(--field);border-radius:8px;background:none;font-weight:600}
+.note{font-size:14px;color:var(--soft);margin:0}
+.foot{margin-top:auto;padding-top:14px;font-size:14px;color:var(--soft)}
+.foot b{color:var(--ink);font-weight:700}
+.done{display:none;margin-top:clamp(20px,5vh,56px)}
+.in .done{display:block}.in .gate{display:none}
+.done p{font-size:17px;max-width:32ch}
+@media (max-width:860px){
+  :root{--panel:100%}
+  .stage{position:relative;inset:auto;height:clamp(190px,33vh,340px)}
+  .stage canvas{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+  .under{position:absolute;top:calc(clamp(190px,33vh,340px) - 50px);bottom:auto;left:auto;right:16px}.under>span{display:none}
+  .tag b{font-size:13px;padding:6px 8px}
+  main{width:auto;min-height:0;max-width:560px;margin:0 auto;padding:0 18px 22px}
+  .mark{position:absolute;top:calc(-1*clamp(190px,33vh,340px) + 18px);left:18px}
+  h1{margin:6px 0 14px;font-size:clamp(24px,6.6vw,34px)}
+  h2{margin:16px 0 4px}
+  .pick{min-height:50px}.pick small{display:none}.open .pick[aria-expanded=true] small{display:none}
+  form{padding-left:2px}
+}
+</style>
+<main id="main">
+  <div class="mark">EROS</div>
+  <div class="gate">
+    <h1>The bed is ready before the ambulance arrives.</h1>
+    <button class="sos" id="sos" type="button">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.500 24V10h18v14M20.500 14.500h6l5 5V24M11.500 13v7M8 16.500h7"/><path d="M2.500 24h4M13 24h9.500M29.500 24h2"/><circle cx="9.700" cy="24.500" r="3.200"/><circle cx="26" cy="24.500" r="3.200"/></svg>
+      <span><b>Get an ambulance now</b><span id="sosNote" aria-live="polite">No login needed</span></span>
+    </button>
+    <h2>Log in as</h2>
+    <div id="roles"></div>
+  </div>
+  <div class="done" aria-live="polite">
+    <h1 id="doneTitle" tabindex="-1"></h1>
+    <p>This preview ends here. In the real app, the server checks the account and opens its own screen.</p>
+    <button class="demo" id="back" type="button">Back to login</button>
+  </div>
+  <div class="foot">Demo project. For a real emergency, call <b>108</b>.</div>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+/* ---------- login panel (works even if the 3D scene cannot start) ---------- */
+const $ = id => document.getElementById(id);
+const ROLES = [
+  { id:'patient',  name:'Patient or family', line:'Ask for help and watch it come', screen:'patient', note:'First time? Your phone number is your account.',
+    icon:'<circle cx="14" cy="9" r="4.500"/><path d="M5 24c.6-5.200 4.200-8 9-8s8.400 2.800 9 8"/>' },
+  { id:'driver',   name:'Ambulance driver', line:'Take a case and drive', screen:'driver', note:'Driver accounts are made by the control room.',
+    icon:'<circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="2.600"/><path d="M4.500 12.500l7 .8M23.500 12.500l-7 .8M14 16.600V24"/>' },
+  { id:'hospital', name:'Hospital staff', line:'Hold a bed and call the doctor', screen:'hospital', note:'Hospital accounts are made by the control room.',
+    icon:'<path d="M5 24V6h18v18M3 24h22M14 9.500v7M10.500 13h7M11.500 24v-4h5v4"/>' },
+  { id:'control',  name:'Control room', line:'See every ambulance and every bed', screen:'control room', note:'Control room accounts are made by an admin.',
+    icon:'<path d="M4 7l6.500-3 7 3L24 4v17l-6.500 3-7-3L4 24zM10.500 4v17M17.500 7v17"/>' }
+];
+$('roles').innerHTML = ROLES.map(r => `
+  <div class="role">
+    <button class="pick" type="button" id="pick-${r.id}" data-role="${r.id}" aria-expanded="false" aria-controls="slot-${r.id}">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${r.icon}</svg>
+      <span><b>${r.name}</b><small>${r.line}</small></span>
+      <svg class="go" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 4l6 6-6 6"/></svg>
+    </button>
+    <div class="slot" id="slot-${r.id}"><div>
+      <form novalidate data-role="${r.id}">
+        <div><label for="phone-${r.id}">Phone number</label>
+          <input id="phone-${r.id}" inputmode="numeric" autocomplete="tel-national" maxlength="12" aria-describedby="phoneErr-${r.id}">
+          <p class="err" id="phoneErr-${r.id}" aria-live="polite"></p></div>
+        <div><label for="pass-${r.id}">Password</label>
+          <div class="box"><input id="pass-${r.id}" type="password" autocomplete="current-password" aria-describedby="passErr-${r.id}">
+          <button class="eye" type="button" aria-label="Show password">Show</button></div>
+          <p class="err" id="passErr-${r.id}" aria-live="polite"></p></div>
+        <div class="row"><button class="enter" type="submit">Log in</button><button class="demo" type="button" data-demo="${r.id}">Try demo</button></div>
+        <p class="note">${r.note}</p>
+      </form></div></div>
+  </div>`).join('');
+
+let role = null, scene = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function choose(id, focus) {
+  role = role === id ? null : id;
+  $('roles').classList.toggle('open', !!role);
+  for (const r of ROLES) {
+    $('pick-' + r.id).setAttribute('aria-expanded', r.id === role);
+    $('slot-' + r.id).classList.toggle('show', r.id === role);
+  }
+  document.documentElement.classList.toggle('night', role === 'control');
+  scene?.look(role);
+  if (role && focus) setTimeout(() => $('phone-' + role).focus({ preventScroll: innerWidth > 860 }), 60);
+}
+function fail(input, text) {
+  const e = $(input.id.replace('phone-', 'phoneErr-').replace('pass-', 'passErr-'));
+  e.textContent = text; input.setAttribute('aria-invalid', !!text);
+}
+function enter(id) {
+  const r = ROLES.find(x => x.id === id);
+  $('doneTitle').textContent = `Opening the ${r.screen} screen`;
+  $('main').classList.add('in'); scene?.push(true); $('doneTitle').focus({ preventScroll: true });
+}
+$('roles').addEventListener('click', e => {
+  const p = e.target.closest('.pick'); if (p) return choose(p.dataset.role, e.detail > 0 && matchMedia('(pointer:fine)').matches);
+  const d = e.target.closest('[data-demo]'); if (d) return enter(d.dataset.demo);
+  const s = e.target.closest('.eye'); if (s) {
+    const i = s.previousElementSibling, hide = i.type === 'text';
+    i.type = hide ? 'password' : 'text'; s.textContent = hide ? 'Show' : 'Hide'; s.setAttribute('aria-label', hide ? 'Show password' : 'Hide password');
+  }
+});
+$('roles').addEventListener('input', e => { if (e.target.matches('input')) fail(e.target, ''); });
+$('roles').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = e.target.dataset.role, a = $('phone-' + id), b = $('pass-' + id);
+  const badA = !/^\d{10}$/.test(a.value.replace(/\D/g, '')), badB = !b.value;
+  fail(a, badA ? 'Enter a 10 digit phone number.' : ''); fail(b, badB ? 'Enter your password.' : '');
+  if (badA) a.focus(); else if (badB) b.focus(); else enter(id);
+});
+$('back').onclick = () => { $('main').classList.remove('in'); scene?.push(false); $('pick-' + (role || 'patient')).focus(); };
+$('sos').onclick = () => { $('sosNote').textContent = 'Preview only. In the real app, help is sent from here.'; };
+
+/* ---------- 3D city ---------- */
+import('three').then(T => { scene = city(T); scene.look(role); }).catch(err => { console.warn('3D scene unavailable', err); const p = new Image(); p.src = 'poster.jpg'; p.alt = ''; p.className = 'poster'; $('stage').prepend(p); $('play').hidden = true; });
+
+function city(T) {
+  const stage = $('stage'), gl = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
+  stage.prepend(gl.domElement); gl.domElement.setAttribute('aria-hidden', 'true');
+  const world = new T.Scene(), cam = new T.PerspectiveCamera(27, 1, 1, 900);
+  const V = (x, y, z) => new T.Vector3(x, y, z), C = h => new T.Color(h);
+  const day = { page: C('#ffffff'), sky: C('#ffffff'), low: C('#c3ccd6'), sun: C('#fff6ea') }, night = { page: C('#0b1420'), sky: C('#3c5a86'), low: C('#101a2a'), sun: C('#8fb0ff') };
+  const page = C('#fff'); world.background = page; world.fog = new T.Fog(page, 300, 700);
+  const hemi = new T.HemisphereLight('#fff', '#c3ccd6', 2), sun = new T.DirectionalLight('#fff', 2);
+  sun.position.set(-58, 74, 34); sun.castShadow = true; sun.shadow.mapSize.setScalar(innerWidth > 860 ? 4096 : 2048);
+  Object.assign(sun.shadow.camera, { left: -78, right: 78, top: 62, bottom: -62, near: 10, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; sun.shadow.radius = 2.5;
+  world.add(hemi, sun);
+
+  let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const uNight = { value: 0 }, uTime = { value: 0 };
+
+  /* white model material: soft contact shade, faint windows by day, lit windows by night */
+  const white = (color, windows) => {
+    const m = new T.MeshLambertMaterial({ color });
+    m.onBeforeCompile = s => {
+      s.uniforms.uNight = uNight;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec4 wp = vec4(transformed, 1.);
+          #ifdef USE_INSTANCING
+            wp = instanceMatrix * wp;
+          #endif
+          vW = (modelMatrix * wp).xyz; vN = normal;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vW; varying vec3 vN; uniform float uNight;
+          float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb *= mix(.82, 1., smoothstep(0., 1.5, vW.y));
+          float win = 0., lit = 0.;
+          ${windows ? `if (abs(vN.y) < .5) {
+            vec2 g = vec2((abs(vN.x) > .5 ? vW.z : vW.x) / .52, (vW.y - .2) / .58);
+            vec2 f = fract(g), w = fwidth(g); float fade = 1. - smoothstep(.25, .8, max(w.x, w.y));
+            win = smoothstep(.24 - w.x, .24 + w.x, f.x) * (1. - smoothstep(.76 - w.x, .76 + w.x, f.x)) * smoothstep(.28 - w.y, .28 + w.y, f.y) * (1. - smoothstep(.8 - w.y, .8 + w.y, f.y));
+            win = mix(.26, win, fade) * step(.35, vW.y);
+            lit = step(.6, h21(floor(g) + floor(vN.xz * 7.) + 3.));
+            lit = mix(.4, lit, fade);
+          }
+          diffuseColor.rgb *= 1. - .13 * win;` : ''}`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += uNight * win * lit * vec3(1., .74, .42) * 1.15;`);
+    };
+    return m;
+  };
+  const paint = (hex, glow = 0) => { const m = new T.MeshLambertMaterial({ color: hex }); m.userData.glow = glow; if (glow) m.emissive = C(hex); return m; };
+
+  /* plan: streets, one diagonal avenue, a river and the coast */
+  const XS = [-52, -40, -28, -15, -4, 8, 19, 31], ZS = [-34, -23, -11, 1, 12, 24, 35];
+  const coast = z => 41 + 2.6 * Math.sin(z * .075 + .6) + 1.1 * Math.sin(z * .21);
+  const seg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
+  const AVE = [[-60, 38], [36, -42]];
+  const river = new T.CatmullRomCurve3([[-61, -21], [-46, -19], [-32, -15.5], [-18, -17], [-6, -17.5], [3, -11], [13, -4.5], [25, -2.5], [35, 2], [44, 4]].map(p => V(p[0], 0, p[1])));
+  const RIV = river.getPoints(90).map(p => [p.x, p.z]);
+  const nearRiver = p => { let d = 99; for (let i = 1; i < RIV.length; i++) d = Math.min(d, seg(p, RIV[i - 1], RIV[i])); return d; };
+  const ribbon = (pts, w, y, mat, shadow = true) => {
+    const v = [], ix = [], u = []; let run = 0;
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l * w / 2, nz = -(b[0] - a[0]) / l * w / 2;
+      if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      v.push(p[0] + nx, y, p[1] + nz, p[0] - nx, y, p[1] - nz); u.push(run, run);
+      if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('run', new T.Float32BufferAttribute(u, 1)); g.setIndex(ix); g.computeVertexNormals();
+    if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); }
+    const m = new T.Mesh(g, mat); m.receiveShadow = shadow; world.add(m); return m;
+  };
+
+  const mBase = white('#ffffff', false), mRoad = paint('#d3d8dd'), mBlock = paint('#f4f5f6'), mWater = paint('#bccbd8'), mSand = paint('#e9ebec');
+  mBase.side = T.DoubleSide;
+  const slab = new T.Mesh(new T.BoxGeometry(122, 3, 86), paint('#f1f3f4')); slab.position.y = -1.52; slab.receiveShadow = slab.castShadow = true; world.add(slab);
+  const top = new T.Mesh(new T.PlaneGeometry(122, 86).rotateX(-Math.PI / 2), mRoad); top.receiveShadow = true; world.add(top);
+  const table = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .16 })); table.position.y = -3.02; table.receiveShadow = true; world.add(table);
+  const shoreShape = (off, y, mat) => { const pts = []; for (let z = -43; z <= 43; z += 1) pts.push([coast(z) + off, z]); const s = new T.Shape(); s.moveTo(61, 43); s.lineTo(61, -43); pts.forEach(p => s.lineTo(p[0], -p[1] * -1)); s.closePath(); const g = new T.ShapeGeometry(s); g.rotateX(Math.PI / 2); const m = new T.Mesh(g, mat); mat.side = T.DoubleSide; m.position.y = y; m.receiveShadow = true; world.add(m); };
+  shoreShape(-3.4, .05, mSand); shoreShape(0, .09, mWater);
+
+  const PATHS = [[[-52, 12], [-28.8, 12], [-15.6, 1], [-4, 1], [-4, -11], [8, -11], [8, -23], [26, -23]]];
+  /* blocks cut into lots */
+  const boxes = [], huts = [], tanks = [], trees = [], hosBox = [19, 31, -34, -23];
+  const clear = (x, z, r) => seg([x, z], ...AVE) > 2.1 + r && nearRiver([x, z]) > 2.9 + r && x + r < coast(z) - 3.6;
+  const lot = (x0, x1, z0, z1, d) => {
+    const w = x1 - x0, l = z1 - z0;
+    if ((w > 3.6 || l > 3.6) && !(w < 5 && l < 5 && rnd() < .16)) { const k = .38 + rnd() * .24, gap = d < 1 ? .5 : .16; if (w > l) { const m = x0 + w * k; lot(x0, m - gap, z0, z1, d + 1); lot(m + gap, x1, z0, z1, d + 1); } else { const m = z0 + l * k; lot(x0, x1, z0, m - gap, d + 1); lot(x0, x1, m + gap, z1, d + 1); } return; }
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2, r = Math.max(w, l) / 2;
+    if (!clear(x, z, r * .92)) { if (clear(x, z, .3) && x < coast(z) - 4) trees.push([x, z, .5 + rnd() * .35]); return; }
+    if (rnd() < .07) { for (let i = 0; i < 4; i++) trees.push([x0 + rnd() * w, z0 + rnd() * l, .45 + rnd() * .45]); return; }
+    const core = Math.exp(-Math.pow(seg([x, z], ...AVE) / 11, 2)) * Math.exp(-Math.pow((x - 2) / 34, 2));
+    let h = 1 + rnd() * 1.9 + core * rnd() * 3.4; if (rnd() < .05 + core * .16) h += 3 + rnd() * 6 * (.45 + core);
+    const way = PATHS.reduce((m, p) => { for (let i = 1; i < p.length; i++) m = Math.min(m, seg([x, z], p[i - 1], p[i])); return m; }, 99); if (way < 9) h = Math.min(h, 1 + way * .16 + rnd() * .5);
+    const bw = w - .2, bl = l - .2; boxes.push([x, z, bw, bl, h, .93 + rnd() * .07]);
+    if (h > 3.4 && rnd() < .6 && bw > 1.7 && bl > 1.7) { const h2 = h + .8 + rnd() * h * .3; boxes.push([x + (rnd() - .5) * bw * .2, z + (rnd() - .5) * bl * .2, bw * .62, bl * .62, h2, .96]); }
+    else if (bw > 1.2 && bl > 1.2) { const sx = x + (rnd() - .5) * bw * .45, sz = z + (rnd() - .5) * bl * .45; huts.push([sx, sz, .55, .7, h + .42]); if (rnd() < .75) tanks.push([x - (sx - x) * .9, z - (sz - z) * .9, h]); }
+  };
+  const gx = [-61, ...XS, 45], gz = [-43, ...ZS, 43], pads = [];
+  for (let i = 1; i < gx.length; i++) for (let j = 1; j < gz.length; j++) {
+    const x0 = gx[i - 1] + (i > 1 ? 1.35 : .8), x1 = gx[i] - 1.35, z0 = gz[j - 1] + (j > 1 ? 1.35 : .8), z1 = gz[j] - (j < gz.length - 1 ? 1.35 : .8);
+    let xe = x1; if (i === gx.length - 1) xe = Math.min(coast(z0), coast(z1)) - 4; if (xe - x0 < 1.5) continue;
+    pads.push([x0, xe, z0, z1]);
+    if (gx[i - 1] === hosBox[0] && gz[j - 1] === hosBox[2]) { lot(x0, x0 + 1.6, z0, z0 + 5, 1); continue; }
+    lot(x0 + .3, xe - .3, z0 + .3, z1 - .3, 0);
+  }
+  const M = new T.Matrix4(), Q = new T.Quaternion(), dress = m => { m.castShadow = m.receiveShadow = true; world.add(m); return m; };
+  const unit = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+  const pad = new T.InstancedMesh(unit, mBlock, pads.length); pads.forEach((p, i) => pad.setMatrixAt(i, M.compose(V((p[0] + p[1]) / 2, 0, (p[2] + p[3]) / 2), Q, V(p[1] - p[0], .13, p[3] - p[2])))); pad.receiveShadow = true; world.add(pad);
+  const homes = new T.InstancedMesh(unit, white('#ffffff', true), boxes.length); boxes.forEach((b, i) => { homes.setMatrixAt(i, M.compose(V(b[0], .1, b[1]), Q, V(b[2], b[4], b[3]))); homes.setColorAt(i, C('#fff').multiplyScalar(b[5])); }); dress(homes);
+  const hut = new T.InstancedMesh(unit, white('#ffffff', false), huts.length); huts.forEach((b, i) => hut.setMatrixAt(i, M.compose(V(b[0], .1, b[1]), Q, V(b[2], b[4], b[3])))); dress(hut);
+  const tank = new T.InstancedMesh(new T.CylinderGeometry(.19, .19, .4, 12).translate(0, .3, 0), paint('#aab3bc'), tanks.length); tanks.forEach((t, i) => tank.setMatrixAt(i, M.makeTranslation(t[0], t[2] + .1, t[1]))); dress(tank);
+  for (let z = -40; z < 41; z += 1.9) { const x = coast(z) - 4.3; if (nearRiver([x, z]) > 3) trees.push([x + rnd() * .5, z + rnd(), .42 + rnd() * .3]); }
+  for (let i = 6; i < RIV.length - 6; i++) for (const s of [-1, 1]) { const a = RIV[i - 1], b = RIV[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = RIV[i][0] + s * (b[1] - a[1]) / l * 2.9, z = RIV[i][1] - s * (b[0] - a[0]) / l * 2.9; if (XS.every(q => Math.abs(q - x) > 1.9) && ZS.every(q => Math.abs(q - z) > 1.9) && seg([x, z], ...AVE) > 2.4) trees.push([x, z, .4 + rnd() * .35]); }
+  const mTree = paint('#dfe5e2'); mTree.flatShading = true; const TW = V(0, 1, 0);
+  const grove = trees.flatMap(t => t[2] > .55 ? [[t[0] - .3, t[1] + .2, t[2] * .74], [t[0] + .42, t[1] - .24, t[2] * .6]] : [[t[0], t[1], t[2] * .86]]);
+  const tree = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1).scale(1, 1.2, 1).translate(0, 2.1, 0), mTree, grove.length), trunk = new T.InstancedMesh(new T.CylinderGeometry(.1, .13, 1.4, 6).translate(0, .7, 0), paint('#c2c8cb'), grove.length);
+  grove.forEach((t, i) => { M.compose(V(t[0], .13, t[1]), new T.Quaternion().setFromAxisAngle(TW, i * 1.7), V(t[2], t[2], t[2])); tree.setMatrixAt(i, M); trunk.setMatrixAt(i, M); }); dress(tree); dress(trunk);
+
+  ribbon(RIV, 4.2, .15, mWater);
+  for (const x of XS) ribbon([[x, -43], [x, 43]], 2.5, .17, mRoad);
+  for (const z of ZS) ribbon([[-61, z], [coast(z) - 3.4, z]], 2.5, .17, mRoad);
+  ribbon(AVE, 3.7, .18, mRoad);
+
+  /* street lamps, only seen at night */
+  const lampAt = []; for (const x of XS) for (let z = -41; z < 42; z += 3.1) lampAt.push(x + (Math.round(z * 10) % 2 ? 1.3 : -1.3), .9, z); for (const z of ZS) for (let x = -59; x < coast(z) - 5; x += 3.1) lampAt.push(x, .9, z + (Math.round(x * 10) % 2 ? 1.3 : -1.3));
+  const dot = document.createElement('canvas'); dot.width = dot.height = 64; { const k = dot.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,236,200,1)'); g.addColorStop(.18, 'rgba(255,214,150,.75)'); g.addColorStop(.5, 'rgba(255,190,110,.16)'); g.addColorStop(1, 'rgba(255,180,90,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); }
+  const lampGeo = new T.BufferGeometry(); lampGeo.setAttribute('position', new T.Float32BufferAttribute(lampAt, 3));
+  const lamps = new T.Points(lampGeo, new T.PointsMaterial({ map: new T.CanvasTexture(dot), size: 2.6, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, fog: false })); world.add(lamps);
+
+  /* hospital: fills with green while the bed and doctor get ready */
+  const HX = 25.2, HZ = -28.6, uFill = { value: 0 };
+  const mHos = white('#ffffff', true), hosCompile = mHos.onBeforeCompile;
+  mHos.onBeforeCompile = s => { hosCompile(s); s.uniforms.uFill = uFill; s.fragmentShader = s.fragmentShader.replace('uniform float uNight;', 'uniform float uNight; uniform float uFill;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>').replace('float win = 0., lit = 0.;', 'float full = step(vW.y, uFill); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .27, .125), full); float win = 0., lit = 0.;').replace('totalEmissiveRadiance += uNight', 'totalEmissiveRadiance += full * uNight * vec3(.01, .3, .16); totalEmissiveRadiance += uNight'); };
+  const hos = new T.Group(); hos.position.set(HX, .13, HZ); world.add(hos);
+  const part = (w, h, d, x, y, z, mat = mHos) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; hos.add(m); return m; };
+  part(7.6, 1.5, 6, 0, 0, .1); part(6.8, 6.6, 2.1, 0, 0, -1.6); part(2.1, 5, 4.4, -2.3, 0, .2); part(2.1, 3.6, 4.4, 2.3, 0, .2); part(3, .16, 1.7, 0, 1.15, 3.8);
+  const mCross = new T.MeshBasicMaterial({ color: '#0b7a53' }); const mSign = new T.MeshBasicMaterial({ color: '#0b7a53' }); part(1.7, .56, .12, 0, 5.32, -.5, mSign); part(.56, 1.7, .12, 0, 4.75, -.5, mSign);
+  const pad2 = new T.Mesh(new T.CylinderGeometry(.95, .95, .08, 40), paint('#ffffff')); pad2.position.set(-2.3, 5.05, .9); hos.add(pad2);
+  const ring = (r0, r1, hex) => { const m = new T.Mesh(new T.RingGeometry(r0, r1, 72).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: hex, transparent: true, depthWrite: false })); world.add(m); return m; };
+  const helip = new T.Mesh(new T.RingGeometry(.58, .72, 40).rotateX(-Math.PI / 2), mCross); helip.position.set(-2.3, 5.11, .9); hos.add(helip);
+
+  /* route, driving on the left */
+  const L = .62, legA = [[-52, 12 - L], [-28.8 - .4, 12 - L], [-16.4, 1.35 - L], [-4 - L, 1 - L], [-4 - L, -5]], legB = [[-4 - L, -5], [-4 - L, -11 - L], [8 - L, -11 - L], [8 - L, -23 - L], [HX, -23 - L]];
+  const smooth = p => { const out = [p[0]], R = 1.5; for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], c = p[i + 1], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(R, la / 2.2, lc / 2.2), s = [b[0] + (a[0] - b[0]) / la * r, b[1] + (a[1] - b[1]) / la * r], e = [b[0] + (c[0] - b[0]) / lc * r, b[1] + (c[1] - b[1]) / lc * r]; for (let t = 0; t <= 1.001; t += .1) out.push([(1 - t) ** 2 * s[0] + 2 * t * (1 - t) * b[0] + t * t * e[0], (1 - t) ** 2 * s[1] + 2 * t * (1 - t) * b[1] + t * t * e[1]]); } out.push(p.at(-1)); return out; };
+  const route = pts => {
+    const P = smooth(pts), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const u = { from: { value: 0 }, to: { value: 0 } }, mat = new T.MeshBasicMaterial({ color: '#1f5be0' });
+    mat.onBeforeCompile = s => { s.uniforms.uA = u.from; s.uniforms.uB = u.to; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float run; varying float vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = run;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR; uniform float uA; uniform float uB;').replace('#include <color_fragment>', '#include <color_fragment>\nif (vR < uA || vR > uB) discard;'); };
+    ribbon(P, .72, .235, mat, false);
+    const at = d => { d = Math.max(0, Math.min(S.at(-1), d)); let i = 1; while (i < S.length - 1 && S[i] < d) i++; const t = (d - S[i - 1]) / (S[i] - S[i - 1] || 1), a = P[i - 1], b = P[i]; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, r: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; };
+    return { len: S.at(-1), at, u, mat };
+  };
+  const A = route(legA), B = route(legB);
+
+  /* ambulance 07 */
+  const amb = new T.Group(); let vanShape = null; world.add(amb);
+  const mBlue = paint('#1f5be0', .5), mGlass = paint('#17212c'), mPaper = paint('#ffffff', .25), mTyre = paint('#1b2128');
+  { const s = new T.Shape(); s.moveTo(-1.3, .22); s.lineTo(1.28, .22); s.quadraticCurveTo(1.36, .24, 1.36, .4); s.lineTo(1.3, .66); s.lineTo(.98, .74); s.lineTo(.68, 1.26); s.quadraticCurveTo(.62, 1.34, .5, 1.34); s.lineTo(-1.2, 1.34); s.quadraticCurveTo(-1.32, 1.34, -1.32, 1.22); s.lineTo(-1.32, .3); s.closePath();
+    const g = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -.5); vanShape = g; const body = new T.Mesh(g, mBlue); body.castShadow = true; amb.add(body);
+    const add = (geo, mat, x, y, z, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; amb.add(m); return m; };
+    add(new T.BoxGeometry(.62, .02, .9), mGlass, .865, 1.02, 0, -1.047);
+    for (const z of [-.545, .545]) { add(new T.BoxGeometry(.36, .3, .012), mGlass, .52, 1.02, z); add(new T.BoxGeometry(1.56, .24, .012), mPaper, -.46, .62, z); add(new T.BoxGeometry(.13, .42, .014), mPaper, -.62, 1.03, z); add(new T.BoxGeometry(.42, .13, .014), mPaper, -.62, 1.03, z); }
+    for (const x of [-.82, .84]) for (const z of [-.46, .46]) add(new T.CylinderGeometry(.24, .24, .2, 20).rotateX(Math.PI / 2), mTyre, x, .24, z);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 160; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 256, 160); k.fillStyle = '#1f5be0'; k.font = '800 150px Archivo, Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('07', 128, 90);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; const roof = add(new T.PlaneGeometry(1.15, .74), new T.MeshLambertMaterial({ map: tx }), -.55, 1.392, 0); roof.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); roof.scale.set(.74, .9, 1);
+  }
+  const lamp = [-.27, .27].map(z => { const m = new T.Mesh(new T.BoxGeometry(.2, .13, .42), new T.MeshBasicMaterial({ color: '#8fb4ff' })); m.position.set(.34, 1.44, z); amb.add(m); return m; });
+  const beam = new T.PointLight('#4f86ff', 0, 14, 1.6); beam.position.set(.4, 2.2, 0); amb.add(beam);
+
+  /* patient pin, like a pin stuck in a paper map */
+  const PX = -4, PZ = -5, pin = new T.Group(); pin.position.set(PX - .9, 0, PZ - 1.5); world.add(pin);
+  const mRed = new T.MeshLambertMaterial({ color: '#d7263d', emissive: '#d7263d', emissiveIntensity: .28 });
+  const head = new T.Mesh(new T.SphereGeometry(.82, 40, 28), mRed); head.position.y = 6.2; head.castShadow = true;
+  const stem = new T.Mesh(new T.CylinderGeometry(.07, .035, 6, 10), paint('#5b6672')); stem.position.y = 3.1; stem.castShadow = true; pin.add(head, stem);
+  const waves = [ring(.93, 1, '#d7263d'), ring(.93, 1, '#d7263d')], halo = ring(.955, 1, '#0b7a53'); halo.position.set(HX, .3, HZ + .4);
+
+  /* quiet traffic */
+  const cars = []; for (let i = 0; i < 46; i++) { const v = rnd() < .5, line = v ? XS[Math.floor(rnd() * XS.length)] : ZS[Math.floor(rnd() * ZS.length)], dir = rnd() < .5 ? 1 : -1; if ((v && (line === -4 || line === 8)) || (!v && [1, -11, -23, 12].includes(line))) continue; cars.push({ v, line, dir, s: rnd() * 90, q: 2.2 + rnd() * 2 }); }
+  const mCar = paint('#8c98a4'), car = new T.InstancedMesh(new T.BoxGeometry(1.25, .42, .62).translate(0, .42, 0), mCar, cars.length); car.castShadow = true; world.add(car);
+  const lampCar = new T.InstancedMesh(new T.BoxGeometry(.08, .16, .56).translate(.66, .42, 0), new T.MeshBasicMaterial({ color: '#ffe7bd' }), cars.length); world.add(lampCar);
+  const YA = V(0, 1, 0);
+
+  /* story clock */
+  const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x), span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const bounce = x => { if (x >= 1) return 1; const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
+  const drive = x => { const a = .1; return x < a ? x * x / (2 * a) / (1 - a) : x > 1 - a ? 1 - (1 - x) ** 2 / (2 * a) / (1 - a) : (x - a / 2) / (1 - a); };
+  const END = 25; let clock = 0, playing = !calm, now = null, pushed = 0, pushTo = 0, mix = 0;
+  const tags = { pin: { el: $('tPin'), h: 0, on: 0 }, hos: { el: $('tHos'), h: 0, on: 0 }, amb: { el: $('tAmb'), h: 0, on: 0 } };
+  const text = (k, s) => { const b = tags[k].el.lastElementChild; if (b.textContent !== s) b.textContent = s; };
+  let ap = A.at(0);
+  function story(t) {
+    const fall = bounce(span(t, .5, 1.5)), lift = ease(span(t, 10.6, 11.3));
+    pin.position.y = (1 - fall) * 16 + lift * 14; pin.visible = t > .5 && lift < 1;
+    waves.forEach((w, i) => { const p = ((t - 1.2 + i * .9) / 1.8) % 1, on = t > 1.3 && t < 10.4; w.visible = on; w.scale.setScalar(.6 + Math.max(0, p) * 3.6); w.material.opacity = on ? 1 - p : 0; w.position.set(PX - .9, .26, PZ - 1.5); });
+    const go1 = drive(span(t, 2.7, 10)), go2 = drive(span(t, 11.6, 19.6)), d1 = go1 * A.len, d2 = go2 * B.len;
+    A.u.from.value = d1; A.u.to.value = ease(span(t, 1.7, 2.7)) * A.len; B.u.from.value = d2; B.u.to.value = ease(span(t, 10.8, 11.7)) * B.len;
+    ap = t < 11 ? A.at(d1) : B.at(d2);
+    const away = ease(span(t, 23.6, 24.2)), born = ease(span(t, 0, .5)); amb.scale.setScalar(Math.max(.001, born * (1 - away)));
+    const fill = ease(span(t, 4, 9.2)), drain = ease(span(t, 23.4, 24.4)); uFill.value = (fill - drain * fill) * 7.2 + (fill > 0 ? .1 : -.1);
+    halo.visible = t > 9.2 && t < 23.6; const hp = ((t - 9.2) / 2.6) % 1; halo.scale.setScalar(5 + hp * 3.2); halo.material.opacity = 1 - hp;
+    tags.pin.on = t > 1.4 && t < 10.5; text('pin', 'Chest pain, needs help');
+    tags.hos.on = t > 3 && t < 23.4; text('hos', t < 4 ? 'Asking for a bed' : t < 6.6 ? 'Bed held' : t < 9.2 ? 'Calling the heart doctor' : t < 19.6 ? 'Bed and doctor ready' : 'Patient received');
+    const m1 = Math.ceil((1 - go1) * 6), m2 = Math.ceil((1 - go2) * 5);
+    tags.amb.on = t > 1.7 && t < 23.4; text('amb', t < 10 ? `Ambulance 07, ${m1} min away` : t < 11.6 ? 'Patient in ambulance' : t < 19.6 ? `${m2} min to hospital` : 'Ambulance 07 is free');
+  }
+  const extra = [[-46, -29, '6 beds free', 1], [-22, 18, '2 beds free', 1], [25, 18, 'No bed free', 0], [-9, -29, '4 beds free', 1]].map(([x, z, s, free]) => {
+    let best = null; for (const b of boxes) { const d = Math.hypot(b[0] - x, b[1] - z); if (d < 5.5 && (!best || b[4] > best[4])) best = b; }
+    const el = document.createElement('div'); el.className = 'tag bed' + (free ? ' free' : ''); el.innerHTML = '<i></i><b></b>'; el.lastElementChild.textContent = s; stage.append(el); return { el, p: V(best[0], best[4] + .3, best[1]) };
+  });
+  const mCrew = new T.MeshLambertMaterial({ color: '#7ba6ff', emissive: '#5b8cff', emissiveIntensity: .75 });
+  const fleet = [[-28, 1, 0, 3], [-40, 1, 30, 2.4], [19, 1, 55, 2.8], [35, 0, 20, 2.6], [24, 0, 60, 3.1], [-34, 0, 45, 2.3]], crew = new T.InstancedMesh(vanShape, mCrew, fleet.length); world.add(crew);
+  const heads = { pin: V(PX - .9, 7.1, PZ - 1.5), hos: V(HX, 7, HZ - 1.6), amb: V(0, 0, 0) };
+
+  /* cameras */
+  const views = {
+    home: () => ({ a: -18 + Math.sin(now / 9000) * 5, e: 35, d: 106, t: V(-1, 0, -7), f: [330, 800], n: 0 }),
+    patient: () => ({ a: 34 + Math.sin(now / 8000) * 5, e: 27, d: 44, t: V(-4.5, 1.6, -5), f: [40, 118], n: 0 }),
+    driver: () => ({ chase: 1, f: [20, 80], n: 0 }),
+    hospital: () => ({ a: -30 + Math.sin(now / 8000) * 5, e: 24, d: 47, t: V(24, 2.6, -27), f: [44, 125], n: 0 }),
+    control: () => ({ a: -8 + Math.sin(now / 9000) * 4, e: 56, d: 132, t: V(-2, 0, -4), f: [420, 900], n: 1 })
+  };
+  const eye = V(-30, 70, 90), aim = V(-1, 0, -5), want = V(0, 0, 0), wantAim = V(0, 0, 0), fog = [330, 800]; let view = 'home', turn = 0, first = true, W = 1, H = 1, side = 0;
+  function frameCam(dt) {
+    const v = views[view](), wide = W > 860, rad = Math.PI / 180;
+    if (v.chase) {
+      let dr = ap.r - turn; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); turn += dr * (first ? 1 : 1 - Math.exp(-dt * 2.4));
+      const c = Math.cos(turn), s = -Math.sin(turn); want.set(ap.x - c * 10.8 + s * 1.6, 5.1, ap.z - s * 10.8 - c * 1.6); wantAim.set(ap.x + c * 8.5, .7, ap.z + s * 8.5);
+    } else {
+      const d = v.d * (wide ? Math.max(1, 1.5 / ((W - side) / H)) : view === 'home' || view === 'control' ? 1.02 : .96) * (1 - pushed * .34);
+      want.set(v.t.x + d * Math.sin(v.a * rad) * Math.cos(v.e * rad), v.t.y + d * Math.sin(v.e * rad), v.t.z + d * Math.cos(v.a * rad) * Math.cos(v.e * rad)); wantAim.copy(v.t);
+    }
+    const k = first || calm ? 1 : 1 - Math.exp(-dt * (v.chase ? 3.4 : 2)); eye.lerp(want, k); aim.lerp(wantAim, k);
+    fog[0] += (v.f[0] - fog[0]) * k; fog[1] += (v.f[1] - fog[1]) * k; mix += (v.n - mix) * (first || calm ? 1 : 1 - Math.exp(-dt * 2.6)); pushed += (pushTo - pushed) * k;
+    cam.position.copy(eye); cam.lookAt(aim); world.fog.near = fog[0]; world.fog.far = fog[1];
+  }
+  function light() {
+    uNight.value = mix; page.copy(day.page).lerp(night.page, mix); world.fog.color.copy(page);
+    hemi.color.copy(day.sky).lerp(night.sky, mix); hemi.groundColor.copy(day.low).lerp(night.low, mix); hemi.intensity = 2.0 - mix * 1.42; lamps.visible = mix > .02; lamps.material.opacity = mix * .8; mRoad.color.set('#d3d8dd').lerp(C('#7d8896'), mix); mWater.color.set('#bccbd8').lerp(C('#4d6b8f'), mix);
+    sun.color.copy(day.sun).lerp(night.sun, mix); sun.intensity = 1.75 - mix * 1.2; table.material.opacity = .15 + mix * .2;
+    for (const r of [A, B]) r.mat.color.set('#1f5be0').lerp(C('#6ea0ff'), mix); mCross.color.set('#0b7a53').lerp(C('#46d39a'), mix); halo.material.color.copy(mCross.color); mSign.color.copy(mCross.color).lerp(C('#ffffff'), Math.max(0, Math.min(1, uFill.value - 5.4)));
+    waves.forEach(w => w.material.color.set('#d7263d').lerp(C('#ff5a6a'), mix)); mRed.emissiveIntensity = .28 + mix * .8; mBlue.emissiveIntensity = mix * .75; mPaper.emissiveIntensity = mix * .5; lampCar.visible = mix > .25;
+  }
+  const pt = V(0, 0, 0);
+  function labels() {
+    heads.amb.set(ap.x, 1.7, ap.z); const right = W > 860 ? W - side - 40 : W - 12, close = view === 'driver' || view === 'patient' || view === 'hospital', put = [];
+    for (const k of ['pin', 'hos', 'amb']) {
+      const t = tags[k], [line, b] = t.el.children; pt.copy(heads[k]); if (k === 'pin') pt.y += pin.position.y; pt.project(cam);
+      const x = Math.round((pt.x * .5 + .5) * W * 2) / 2, y = (-pt.y * .5 + .5) * H, bw = b.offsetWidth, tall = (k === 'amb' ? 44 : 22) + (close ? 10 : 0);
+      let ok = t.on && pt.z < 1 && x > 8 && x < right && y - tall - 32 > 2 && y < H && !(k === 'pin' && W <= 860 && view === 'home');
+      const flip = x + bw > right, box = [flip ? x - bw : x, y - tall - 30, bw, 32]; if (k === 'amb' && ok) for (const o of put) if (box[0] < o[0] + o[2] + 6 && box[0] + box[2] + 6 > o[0] && box[1] < o[1] + o[3] + 4 && box[1] + 36 > o[1]) ok = false;
+      if (ok) put.push(box); t.el.classList.toggle('on', !!ok); if (!ok) continue;
+      t.el.style.transform = `translate(${x}px,${y}px)`; line.style.height = tall + 'px'; b.style.bottom = tall + 'px'; b.style.left = flip ? 1.5 - bw + 'px' : 0; b.style.borderRadius = flip ? '3px 3px 0 3px' : '3px 3px 3px 0';
+    }
+    for (const e of extra) {
+      pt.copy(e.p).project(cam); const x = (pt.x * .5 + .5) * W, y = (-pt.y * .5 + .5) * H, on = view === 'control' && mix > .7 && x > 8 && x + e.el.lastElementChild.offsetWidth < right && y > 60 && y < H - 70 && !put.some(o => x < o[0] + o[2] + 8 && x + 110 > o[0] && y - 50 < o[1] + o[3] && y > o[1]);
+      e.el.classList.toggle('on', on); if (on) { e.el.style.transform = `translate(${x}px,${y}px)`; e.el.firstElementChild.style.height = e.el.lastElementChild.style.bottom = '16px'; }
+    }
+  }
+  function draw(dt) {
+    story(clock); amb.position.set(ap.x, .2, ap.z); let r = ap.r - amb.rotation.y; r = Math.atan2(Math.sin(r), Math.cos(r)); amb.rotation.y += first || calm ? r : r * (1 - Math.exp(-dt * 9));
+    const blink = calm ? 1 : Math.sin(clock * 5.2) > 0; lamp[0].material.color.set(blink ? '#dbe7ff' : '#2b56b5'); lamp[1].material.color.set(blink ? '#2b56b5' : '#dbe7ff'); beam.intensity = (7 + mix * 26) * (view === 'home' ? .5 : 1);
+    cars.forEach((c, i) => { const len = c.v ? 86 : 96, s = ((c.s + clock * c.q) % len) - len / 2, pos = c.dir * s, side2 = c.v ? .62 * c.dir : -.62 * c.dir, x = c.v ? c.line + side2 : Math.min(pos - 10, 38), z = c.v ? pos : c.line + side2; const edge = Math.min(1, (len / 2 - Math.abs(s)) / 3); Q.setFromAxisAngle(YA, c.v ? (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI)); M.compose(V(x, 0, z), Q, V(edge, edge, edge)); car.setMatrixAt(i, M); lampCar.setMatrixAt(i, M); }); crew.visible = mix > .05; if (crew.visible) { fleet.forEach(([line, v, s0, q], i) => { const len = v ? 82 : 90, s = ((s0 + clock * q) % len) - len / 2, k = Math.max(.001, Math.min(1, (len / 2 - Math.abs(s)) / 3) * mix); Q.setFromAxisAngle(YA, v ? -Math.PI / 2 : 0); crew.setMatrixAt(i, M.compose(V(v ? line + .62 : s - 9, .2, v ? s : line - .62), Q, V(k, k, k))); }); crew.instanceMatrix.needsUpdate = true; }
+    Q.identity(); car.instanceMatrix.needsUpdate = lampCar.instanceMatrix.needsUpdate = true;
+    frameCam(dt); light(); gl.render(world, cam); labels(); first = false; stage.classList.add('on');
+  }
+  function size() {
+    W = stage.clientWidth; H = stage.clientHeight; side = W > 860 ? $('main').offsetWidth : 0; gl.setPixelRatio(Math.min(devicePixelRatio, W > 860 ? 1.75 : 2)); gl.setSize(W, H, false); cam.aspect = W / H;
+    if (side) cam.setViewOffset(W, H, side / 2, 0, W, H); else cam.setViewOffset(W, H, 0, H * -.03, W, H); cam.updateProjectionMatrix(); if (!playing || calm) requestAnimationFrame(() => draw(0));
+  }
+  now = performance.now(); if (calm) clock = 14; size(); const watch = new ResizeObserver(size); watch.observe(stage);
+  let last = now, seen = true; const eyeOn = new IntersectionObserver(e => { seen = e[0].isIntersecting; }); eyeOn.observe(stage);
+  let slow = 0, count = 0;
+  const pace = ms => { if (ms > 200) return; count++; if (ms > 30) slow++; if (count === 90) { if (slow > 45) { const p = gl.getPixelRatio(); if (p > 1) { gl.setPixelRatio(1); gl.setSize(W, H, false); } else if (sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.setScalar(2048); sun.shadow.map?.dispose(); sun.shadow.map = null; } } count = slow = 0; } };
+  const loop = t => { pace(t - last); const dt = Math.min(.05, (t - last) / 1000); last = t; now = t; if (seen && !document.hidden) { if (playing) clock = (clock + dt) % END; draw(dt); } requestAnimationFrame(loop); };
+  if (!calm) requestAnimationFrame(loop);
+  const icon = () => { $('playIcon').setAttribute('d', playing ? 'M3 2h3.500v12H3zM9.500 2H13v12H9.500z' : 'M4 1.800v12.400L14 8z'); $('play').setAttribute('aria-label', playing ? 'Pause the city' : 'Play the city'); };
+  $('play').onclick = () => { playing = !playing; icon(); if (calm && playing) { clock = 0; const step = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (!playing) return; clock = (clock + dt) % END; draw(dt); requestAnimationFrame(step); }; last = performance.now(); requestAnimationFrame(step); } }; icon();
+  return {
+    look(r) { view = r || 'home'; if (calm) { now = performance.now(); requestAnimationFrame(() => draw(0)); } },
+    push(on) { pushTo = on ? 1 : 0; if (calm) requestAnimationFrame(() => draw(0)); }
+  };
+}
+</script>
+</body>
+</html>

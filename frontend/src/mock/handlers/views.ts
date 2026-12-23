@@ -1,0 +1,144 @@
+/** Turn stored records into the shapes of the contract. */
+import type {
+  Ambulance,
+  Case,
+  CaseDetail,
+  DriverState,
+  LiveView,
+  OfferCard,
+  User,
+} from '@/shared/api/contract';
+import { legProgress } from '@/shared/lib/path';
+import { needs } from '../engine/choose';
+import { isOpen, roadMetres, roadSeconds } from '../engine/core';
+import type { AmbulanceRec, CaseRec, DemoState, UserRec } from '../engine/types';
+
+export function userView(u: UserRec): User {
+  const {
+    id,
+    name,
+    phone,
+    role,
+    badge,
+    fakeCount,
+    trueCount,
+    lockedUntil,
+    savedPeople,
+    hospitalId,
+    fakeReports,
+  } = u;
+  return {
+    id,
+    name,
+    phone,
+    role,
+    badge,
+    fakeCount,
+    trueCount,
+    lockedUntil,
+    savedPeople,
+    hospitalId,
+    fakeReports,
+  };
+}
+
+export function ambulanceView(a: AmbulanceRec): Ambulance {
+  const { id, number, type, driverName, driverPhone, onDuty, position, heading, lastSeenAt, source } = a;
+  return { id, number, type, driverName, driverPhone, onDuty, position, heading, lastSeenAt, source };
+}
+
+export function caseView(s: DemoState, c: CaseRec, now: number): Case {
+  const {
+    ownerId,
+    clientRequestId,
+    excludedAmbulances,
+    excludedHospitals,
+    simAcceptAt,
+    askedAt,
+    stepDueAt,
+    shareToken,
+    actionIds,
+    ...rest
+  } = c;
+  void [
+    ownerId,
+    clientRequestId,
+    excludedAmbulances,
+    excludedHospitals,
+    simAcceptAt,
+    askedAt,
+    stepDueAt,
+    shareToken,
+    actionIds,
+  ];
+  const left = (leg: CaseRec['legToPatient']) =>
+    leg ? ((1 - legProgress(leg, now)) * leg.duration * s.speed) / 1000 : null;
+  return {
+    ...rest,
+    hospitalName: s.hospitals.find((h) => h.id === c.hospitalId)?.name ?? null,
+    etaToPatient: c.state === 'to_patient' ? left(c.legToPatient) : null,
+    etaToHospital: c.state === 'to_hospital' ? left(c.legToHospital) : null,
+  };
+}
+
+export function detailView(s: DemoState, c: CaseRec, now: number): CaseDetail {
+  const a = s.ambulances.find((x) => x.id === c.ambulanceId);
+  return {
+    ...caseView(s, c, now),
+    ambulance: a ? ambulanceView(a) : null,
+    hospital: s.hospitals.find((h) => h.id === c.hospitalId) ?? null,
+    driverOffline: !!a && isOpen(c) && c.state !== 'offered' && now - a.lastSeenAt > 40_000,
+    events: s.events.filter((e) => e.caseId === c.id),
+  };
+}
+
+export function offerCard(s: DemoState, a: AmbulanceRec, now: number): OfferCard | null {
+  const offer = s.offers.find((o) => o.target === a.id && o.answer === 'pending' && o.expiresAt > now);
+  const c = s.cases.find((x) => x.id === offer?.caseId);
+  if (!offer || !c) return null;
+  return {
+    ...offer,
+    type: c.type,
+    critical: c.critical,
+    age: c.patient.age,
+    sex: c.patient.sex,
+    address: c.address,
+    distanceM: roadMetres(a.position, c.position),
+    etaSeconds: roadSeconds(a.position, c.position),
+    needs: c.critical ? 'advanced' : needs[c.type].ambulance,
+    reporter: c.reporter,
+  };
+}
+
+export function driverView(s: DemoState, a: AmbulanceRec, now: number): DriverState {
+  const current = s.cases.find((c) => isOpen(c) && c.ambulanceId === a.id && c.state !== 'offered');
+  const passed = [...s.offers].reverse().find((o) => o.target === a.id);
+  const since = new Date(now).setHours(0, 0, 0, 0);
+  const today = s.cases.filter((c) => c.ambulanceId === a.id && !isOpen(c) && c.times.new! >= since);
+  return {
+    ambulance: ambulanceView(a),
+    offer: offerCard(s, a, now),
+    caseId: current?.id ?? null,
+    passedOfferId: passed && passed.answer === 'expired' && now - passed.expiresAt < 8000 ? passed.id : null,
+    today: { trips: today.length, patients: today.filter((c) => c.state === 'closed').length },
+  };
+}
+
+export function liveView(s: DemoState, c: CaseRec, now: number): LiveView {
+  const d = detailView(s, c, now);
+  return {
+    state: d.state,
+    hospitalState: d.hospitalState,
+    position: d.position,
+    ambulance: d.ambulance && {
+      number: d.ambulance.number,
+      position: d.ambulance.position,
+      heading: d.ambulance.heading,
+    },
+    hospital: d.hospital && { name: d.hospital.name, position: d.hospital.position },
+    legToPatient: d.legToPatient,
+    legToHospital: d.legToHospital,
+    prep: d.prep,
+    noAmbulance: d.noAmbulance,
+  };
+}

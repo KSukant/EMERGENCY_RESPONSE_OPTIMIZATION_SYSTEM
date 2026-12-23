@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EROS home screens</title>
+<meta name="claude:search" content="Working prototype of the EROS ambulance dispatch home screens. One made-up emergency drives every screen at once: the patient and driver phones, the hospital arrival board with beds and doctors, and a dark control room map that compares sending the nearest ambulance with matching all patients together. A timeline at the bottom plays, pauses and scrubs the case.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light;--page:#fff;--wash:#f1f3f4;--ink:#10161d;--soft:#55616e;--line:#d9dee3;--field:#7d8995;--need:#d7263d;--move:#1f5be0;--ready:#0b7a53;--readybg:#e2f3ec;--on:#fff}
+.night{color-scheme:dark;--page:#0b1420;--wash:#132033;--ink:#eef3f8;--soft:#9fb0c2;--line:#26364a;--field:#6f8299;--need:#ff5a6a;--move:#7ba6ff;--ready:#46d39a;--readybg:#12362e;--on:#0b1420}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow-x:clip;transition:background-color .5s,color .5s}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--move);outline-offset:2px;border-radius:6px}
+canvas{display:block;width:100%;height:100%}
+.big{font-stretch:118%;font-weight:800;letter-spacing:-.035em;line-height:.86}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{display:flex;align-items:center;gap:28px;padding:0 24px;height:60px;flex:none;border-bottom:1.5px solid var(--line);background:var(--page);position:relative;z-index:5}
+.bar b{font-stretch:125%;font-weight:800;font-size:20px}
+.tabs{display:flex;gap:4px;height:100%}
+.tabs button{border:0;background:none;padding:0 14px;height:100%;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;border-top:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.bar span{margin-left:auto;font-size:14px;color:var(--soft)}
+@media (max-width:760px){.bar{gap:8px;padding:0 12px;height:54px}.bar span,.bar b{display:none}.tabs{width:100%}.tabs button{flex:1;padding:0 4px;font-size:15px}}
+</style>
+<div class="bar"><b>EROS</b><div class="tabs" role="tablist" aria-label="Screens">
+<button role="tab" id="tab-phones" aria-controls="phones" aria-selected="true">Patient and driver</button>
+<button role="tab" id="tab-hospital" aria-controls="hospital" aria-selected="false">Hospital</button>
+<button role="tab" id="tab-control" aria-controls="control" aria-selected="false">Control room</button></div>
+<span>Made-up case. For a real emergency, call 108.</span></div>
+
+<style>
+.view{flex:1 1 auto;min-height:0;position:relative}
+#phones{display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,72px);padding:18px 24px;background:var(--wash);overflow:auto}
+.phone{flex:none;width:390px;height:800px;border-radius:46px;background:#10161d;padding:9px;box-shadow:0 30px 60px -30px rgba(16,22,29,.5)}
+.screen{position:relative;height:100%;border-radius:37px;overflow:hidden;background:var(--page);display:flex;flex-direction:column}
+.map{position:relative;flex:1 1 0;min-height:0;background:#d8dde1}
+.log{width:250px;flex:none}
+.log h1{font-stretch:112%;font-weight:700;font-size:28px;line-height:1.08;letter-spacing:-.018em;margin-bottom:22px}
+.log li{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:9px 0;border-top:1.5px solid var(--line);font-size:15px;line-height:1.3;color:var(--soft);transition:color .3s}
+.log li.on{color:var(--ink);font-weight:600}
+.log time{font-weight:400}
+.sheet{padding:18px 22px 20px;background:var(--page);position:relative}
+.eta{display:flex;align-items:flex-end;gap:12px}
+.eta .big{font-size:84px;flex:none;padding-right:6px}
+.eta div+div{padding-bottom:4px;font-size:18px;font-weight:600;line-height:1.22}
+.lanes{margin:18px 0 0;display:grid;gap:12px}
+.lane{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:15px}
+.lane b{font-weight:600}.lane span{color:var(--soft)}
+.track{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:5px;background:var(--move)}
+.track.g i{background:var(--ready)}
+.now{margin-top:16px;padding-top:14px;border-top:1.5px solid var(--line);font-size:15px}
+.now b{display:block;font-size:16px;margin-bottom:3px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.btn{min-height:52px;border-radius:10px;border:1.5px solid var(--field);background:none;font-weight:700;padding:0 12px;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn.blue{background:var(--move);border-color:var(--move);color:var(--on)}
+.pill{position:absolute;left:16px;top:16px;background:var(--ink);color:var(--page);font-weight:600;font-size:14px;padding:8px 12px;border-radius:4px}
+.offer{position:absolute;inset:0;background:#1f5be0;color:#fff;padding:40px 24px 24px;display:flex;flex-direction:column;z-index:3;transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+.offer.gone{transform:translateY(-101%);visibility:hidden;transition:transform .45s cubic-bezier(.6,0,.8,.3),visibility 0s .45s}
+.offer h2{font-stretch:112%;font-size:40px;line-height:1.02;letter-spacing:-.02em;font-weight:700;margin-top:6px}
+.offer dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:18px;margin-top:20px}
+.offer dt{opacity:.82}.offer dd{font-weight:600}
+.dial{margin:auto;position:relative;width:190px;height:190px;display:grid;place-items:center}
+.dial svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.dial .big{font-size:76px}
+.offer .yes{height:76px;border:0;border-radius:14px;background:#fff;color:#1743ab;font-weight:800;font-size:23px;font-stretch:108%}
+.offer .no{height:52px;border:0;background:none;color:#fff;font-weight:600;margin-top:6px}
+.turn{position:absolute;left:14px;right:14px;top:14px;background:#10161d;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:14px;min-height:74px}
+.turn b{display:block;font-size:26px;font-stretch:112%;line-height:1.1}
+.turn span span{font-size:16px}
+.strip{display:flex;gap:10px;align-items:center;background:var(--readybg);color:var(--ready);font-weight:600;font-size:15px;border-radius:10px;padding:10px 12px;margin-top:14px;line-height:1.25}
+.strip svg{flex:none}
+.strip.wait{background:var(--wash);color:var(--soft)}
+.go{width:100%;height:72px;border:0;border-radius:14px;background:var(--move);color:var(--on);font-weight:800;font-size:21px;font-stretch:108%;margin-top:14px;transition:transform .12s}
+.go:active{transform:scale(.985)}
+.vit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.vit button{min-height:58px;border-radius:10px;border:1.5px solid var(--field);background:none;font-weight:600;font-size:15px}
+.vit button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
+.sheet h2{font-size:22px;font-stretch:108%;font-weight:700;line-height:1.15}
+.sheet h2+p{color:var(--soft);font-size:15px;margin-top:3px}
+@media (max-width:1180px){.log{display:none}}
+@media (max-width:860px){#phones{flex-direction:column;justify-content:flex-start}.phone{width:min(390px,100%)}}
+</style>
+<section class="view" id="phones" role="tabpanel" aria-labelledby="tab-phones">
+  <div class="log"><h1>One case, live on every screen</h1><ol id="log"></ol></div>
+  <div class="phone" aria-label="Patient phone"><div class="screen">
+    <div class="map"><canvas id="mapP" role="img" aria-label="Map with the ambulance coming to the patient"></canvas><div class="pill" id="pPill"></div></div>
+    <div class="sheet">
+      <div class="eta"><div class="big" id="pEta"></div><div id="pLine"></div></div>
+      <div class="lanes">
+        <div class="lane"><b>Ambulance 07</b><span id="pA"></span><div class="track"><i id="pAi"></i></div></div>
+        <div class="lane"><b>Coastline Hospital</b><span id="pH"></span><div class="track g"><i id="pHi"></i></div></div>
+      </div>
+      <div class="now"><b id="pTipT"></b><span id="pTip"></span></div>
+      <div class="acts"><button class="btn blue" id="call" type="button">Call driver</button><button class="btn" id="share" type="button">Share live map</button></div>
+    </div></div></div>
+  <div class="phone" aria-label="Driver phone"><div class="screen">
+    <div class="offer" id="offer"><p style="font-size:18px;font-weight:600">New case</p><h2>Chest pain, man, 54</h2>
+      <dl><dt>To patient</dt><dd>2.3 km, 6 min</dd><dt>Needs</dt><dd>Advanced ambulance</dd><dt>Reporter</dt><dd>Trusted, 4 true reports</dd></dl>
+      <div class="dial"><svg viewBox="0 0 190 190" fill="none" stroke="#fff" stroke-width="10"><circle cx="95" cy="95" r="88" opacity=".28"/><circle id="ring" cx="95" cy="95" r="88" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="big" id="left"></div></div>
+      <button class="yes" id="accept" type="button">Accept case</button><button class="no" id="reject" type="button">I can't take it</button></div>
+    <div class="map"><canvas id="mapD" role="img" aria-label="Driver map, facing the way the ambulance drives"></canvas>
+      <div class="turn" id="turn"><svg id="turnI" width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="turnP"/></svg><span><b id="turnD"></b><span id="turnT"></span></span></div></div>
+    <div class="sheet">
+      <h2 id="dT"></h2><p id="dS"></p>
+      <div class="vit" id="vit"><button type="button" data-v="0" aria-pressed="false">Awake</button><button type="button" data-v="1" aria-pressed="false">Breathing</button><button type="button" data-v="2" aria-pressed="false">On oxygen</button></div>
+      <div class="strip" id="dH"></div>
+      <button class="go" id="next" type="button"></button>
+    </div></div></div>
+</section>
+
+<style>
+#hospital{overflow:auto}
+.hosp{min-height:100%;display:grid;grid-template-columns:minmax(0,1.62fr) minmax(330px,1fr)}
+.arr{padding:clamp(20px,3.4vh,40px) clamp(20px,3vw,48px);display:flex;flex-direction:column}
+.arr>h2{font-size:18px;font-weight:600;color:var(--soft)}
+.head{display:flex;align-items:flex-end;gap:clamp(20px,3vw,44px);flex-wrap:wrap;margin-top:12px}
+.head .big{font-size:clamp(110px,21vh,210px);color:var(--ink);transition:color .5s}
+.head .big small{font-size:.24em;letter-spacing:-.01em;font-weight:700;margin-left:.12em}
+.head h1{font-stretch:112%;font-weight:700;font-size:clamp(28px,4.2vh,42px);line-height:1.05;letter-spacing:-.018em}
+.head p{font-size:18px;color:var(--soft);margin-top:6px}
+.vs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.vs span{font-weight:600;font-size:15px;padding:6px 11px;border-radius:6px;background:var(--wash);color:var(--soft)}
+.vs span.on{background:var(--ink);color:var(--page)}
+.road{margin:clamp(16px,3.4vh,36px) 0 0;height:96px}
+.prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(12px,2.6vh,28px);border-radius:14px;overflow:hidden;border:1.5px solid var(--line)}
+.prep button{position:relative;border:0;border-left:1.5px solid var(--line);background:none;text-align:left;padding:18px 20px;min-height:clamp(120px,19vh,180px);isolation:isolate;overflow:hidden;transition:color .4s}
+.prep button:first-child{border-left:0}
+.prep button::before{content:"";position:absolute;inset:0;background:var(--ready);transform:scaleY(0);transform-origin:bottom;transition:transform .7s cubic-bezier(.3,.7,.2,1);z-index:-1}
+.prep button[aria-pressed=true]{color:var(--on)}.prep button[aria-pressed=true]::before{transform:none}
+.prep b{display:block;font-size:21px;font-stretch:108%;font-weight:700;line-height:1.15}
+.prep span{display:block;margin-top:5px;font-size:15px}
+.prep svg{position:absolute;right:16px;bottom:14px}
+.later{margin-top:auto;padding-top:clamp(18px,3vh,34px)}
+.later h3{font-size:16px;font-weight:600;margin-bottom:4px}
+.later li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;align-items:center;border-top:1.5px solid var(--line);min-height:54px;font-size:16px}
+.later li b{font-size:20px;font-stretch:112%;font-weight:700}.later li span:last-child{color:var(--soft);font-size:15px;text-align:right}
+.ward{background:var(--wash);padding:clamp(20px,3.4vh,40px) clamp(18px,2.2vw,36px)}
+.ward h2{font-size:18px;font-weight:600;color:var(--soft);display:flex;justify-content:space-between;gap:12px}
+.ward h2 small{font-size:14px;font-weight:400}
+.ward h3{font-size:17px;font-weight:600;display:flex;justify-content:space-between;margin:clamp(10px,1.7vh,20px) 0 7px}
+.ward h3 span{color:var(--soft);font-weight:400}
+.beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.beds button{height:clamp(52px,6.8vh,68px);border-radius:9px;border:2px solid var(--field);background:var(--page);padding:0;position:relative;font-weight:700;font-size:15px;transition:background-color .35s,color .35s,border-color .35s}
+.beds button::before{content:"";position:absolute;left:22%;right:22%;top:7px;height:10px;border-radius:3px;border:2px solid var(--field);transition:border-color .35s}
+.beds button span{position:absolute;left:0;right:0;bottom:6px}
+.beds .full{background:#c3cad1;border-color:#c3cad1;color:#3b4651}.beds .full::before{border-color:#fff;background:#fff}
+.beds .held{background:var(--ready);border-color:var(--ready);color:#fff}.beds .held::before{border-color:#fff;background:#fff}
+.doc{display:grid;gap:0;margin-top:4px}
+.doc button{display:grid;grid-template-columns:1fr auto 52px;gap:12px;align-items:center;min-height:46px;background:none;border:0;border-top:1.5px solid var(--line);text-align:left;font-weight:600;padding:0}
+.doc span{color:var(--soft);font-weight:400;font-size:15px}
+.doc i{width:50px;height:28px;border-radius:14px;background:#b4bdc6;position:relative;transition:background-color .2s}
+.doc i::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s}
+.doc [aria-checked=true] i{background:var(--ready)}.doc [aria-checked=true] i::after{transform:translateX(22px)}
+@media (max-width:1000px){.hosp{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.prep{grid-template-columns:minmax(0,1fr)}.prep button{min-height:84px;border-left:0;border-top:1.5px solid var(--line)}.prep button:first-child{border-top:0}.later li{grid-template-columns:70px minmax(0,1fr)}.later li span:last-child{display:none}.road{height:74px}}
+</style>
+<section class="view" id="hospital" role="tabpanel" aria-labelledby="tab-hospital" hidden>
+  <div class="hosp">
+    <div class="arr"><h2>Next arrival at Coastline Hospital</h2>
+      <div class="head"><div class="big" id="hEta"></div><div><h1 id="hT">Chest pain, man, 54</h1><p id="hS"></p><div class="vs" id="hV"></div></div></div>
+      <div class="road"><canvas id="road" role="img" aria-label="Ambulance progress from base to patient to this hospital"></canvas></div>
+      <div class="prep" id="prep"></div>
+      <div class="later"><h3>After this</h3><ul><li><b>18 min</b><span>Road crash, two people</span><span>Ambulance 12, 2 emergency beds held</span></li><li><b>26 min</b><span>Baby birth, water broken</span><span>Ambulance 03, labour room ready</span></li></ul></div>
+    </div>
+    <div class="ward"><h2>Beds <small>Tap a bed when it fills or frees</small></h2><div id="wards"></div><h3>Doctors on duty</h3><div class="doc" id="docs"></div></div>
+  </div>
+</section>
+
+<style>
+#control{overflow:hidden}
+#control>.full{position:absolute;inset:0}
+.pane{position:absolute;background:color-mix(in srgb,var(--page) 93%,transparent);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.queue{left:18px;top:18px;width:318px}
+.pane h2{font-size:16px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between}
+.pane h2 span{color:var(--soft);font-weight:400}
+.queue li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1.5px solid var(--line)}
+.queue li i{width:12px;height:12px;border-radius:50%}
+.queue li b{font-size:16px;font-weight:600;line-height:1.2}.queue li em{font-style:normal;font-weight:700;font-stretch:108%;font-size:17px}
+.queue li small{grid-column:2/-1;font-size:14px;color:var(--soft)}
+.why{right:18px;top:18px;width:346px}
+.why li{padding:10px 0;border-top:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}
+.why li b{font-weight:600}.why li em{font-style:normal;font-weight:700;font-stretch:108%}
+.why li small{grid-column:1/-1;font-size:14px;color:var(--soft)}
+.why li.out b,.why li.out em{color:var(--soft)}.why li.out b{text-decoration:line-through;text-decoration-thickness:1.5px}
+.why li.pick{background:var(--readybg);margin:0 -18px;padding:12px 18px;border-top-color:transparent}.why li.pick b,.why li.pick em{color:var(--ready)}.why li.pick small{color:var(--ink)}
+.comp{left:50%;transform:translateX(-50%);bottom:18px;width:min(700px,calc(100% - 36px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:14px 20px}
+.sw{display:grid;border:1.5px solid var(--field);border-radius:10px;overflow:hidden}
+.sw button{border:0;background:none;min-height:44px;padding:0 18px;font-weight:700;text-align:left}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.bars{display:grid;gap:10px;font-size:15px}
+.bars div{display:grid;grid-template-columns:74px minmax(0,1fr) 54px;align-items:center;gap:10px}
+.bars i{display:block;height:16px;border-radius:4px;background:var(--move);transition:width .7s cubic-bezier(.3,.7,.2,1),background-color .4s}
+.bars i.bad{background:var(--need)}.bars b{font-weight:700}
+.worst{text-align:right;font-size:14px;color:var(--soft);line-height:1.2}.worst .big{font-size:56px;color:var(--ink);display:block;margin-bottom:6px}
+.bedtag{font:600 13px Archivo,sans-serif}
+@media (max-width:1100px){#control{overflow:auto}#control>.full{position:relative;height:46vh;min-height:300px;inset:auto}.pane{position:static;transform:none;width:auto;margin:12px;border-radius:12px}}
+@media (max-width:620px){.comp{grid-template-columns:minmax(0,1fr) auto}.bars{grid-column:1/-1;grid-row:2}.sw{grid-auto-flow:column}.sw button{padding:0 12px}.worst .big{font-size:40px;margin:0}}
+</style>
+<section class="view" id="control" role="tabpanel" aria-labelledby="tab-control" hidden>
+  <div class="full"><canvas id="mapC" role="img" aria-label="City map with all ambulances, cases and hospitals"></canvas></div>
+  <div class="pane queue"><h2>Open cases <span id="cClock"></span></h2><ul id="cases"></ul></div>
+  <div class="pane why"><h2>Why Coastline Hospital?</h2><ul>
+    <li class="out"><b>Harbour Clinic</b><em>3 min</em><small>Nearest, but no heart doctor on duty</small></li>
+    <li class="out"><b>Riverside Hospital</b><em>4 min</em><small>Heart doctor on duty, but no ICU bed free</small></li>
+    <li class="pick"><b>Coastline Hospital</b><em>5 min</em><small id="whyS"></small></li>
+    <li><b>Hilltop Medical</b><em>11 min</em><small>Can treat him too. Kept as backup</small></li></ul>
+    <button class="btn" id="over" type="button" style="width:100%;margin-top:12px">Change hospital</button></div>
+  <div class="pane comp"><div class="sw" role="group" aria-label="Compare matching"><button type="button" id="cmpN" aria-pressed="false">Nearest first</button><button type="button" id="cmpE" aria-pressed="true">EROS match</button></div>
+    <div class="bars"><b>Two new SOS at the same time</b><div><span>Patient 1</span><i id="b1"></i><b id="n1"></b></div><div><span>Patient 2</span><i id="b2"></i><b id="n2"></b></div></div>
+    <div class="worst"><span class="big" id="worst"></span>min longest wait</div></div>
+</section>
+
+<style>
+.time{flex:none;height:64px;border-top:1.5px solid var(--line);background:var(--page);display:flex;align-items:center;gap:16px;padding:0 24px;position:relative;z-index:5}
+.time button{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--field);background:none;display:grid;place-items:center}
+.time output{width:76px;font-weight:700;flex:none}
+.time input{flex:1;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
+.time input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--line) var(--p,0%))}
+.time input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--line) var(--p,0%))}
+.time input::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--ink);border:3px solid var(--page)}
+.time input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--page)}
+.time p{font-size:15px;width:310px;flex:none;text-align:right;color:var(--soft)}
+.say{position:fixed;left:50%;bottom:84px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--page);font-weight:600;padding:12px 18px;border-radius:8px;transition:.25s;pointer-events:none;z-index:9;max-width:calc(100% - 32px)}
+.say.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){.time{padding:0 14px;gap:10px}.time p{display:none}}
+</style>
+<div class="time"><button id="play" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path id="playI"/></svg></button><output id="clock"></output><input id="scrub" type="range" min="0" max="580" value="0" aria-label="Move through the case"><p id="stage"></p></div>
+<div class="say" id="say" role="status"></div>
+
+<script>
+{
+const $ = i => document.getElementById(i), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), span = (t, a, b) => clamp((t - a) / (b - a)), ease = x => x * x * (3 - 2 * x);
+const put = (i, s) => { const e = $(i); if (e.textContent !== String(s)) e.textContent = s; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- the city: same plan as the login page ---------- */
+let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const XS = [-52, -40, -28, -15, -4, 8, 19, 31], ZS = [-34, -23, -11, 1, 12, 24, 35], AVE = [[-60, 38], [36, -42]];
+const coast = z => 41 + 2.6 * Math.sin(z * .075 + .6) + 1.1 * Math.sin(z * .21);
+const seg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
+const RP = [[-61, -21], [-46, -19], [-32, -15.5], [-18, -17], [-6, -17.5], [3, -11], [13, -4.5], [25, -2.5], [35, 2], [44, 4]], RIV = [];
+for (let i = 0; i < RP.length - 1; i++) { const p = j => RP[clamp(j, 0, RP.length - 1)], a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2); for (let q = 0; q < 10; q++) { const t = q / 10; RIV.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } } RIV.push(RP.at(-1));
+const nearRiver = p => { let d = Math.min(seg(p, [-130, -33], [-80, -24]), seg(p, [-80, -24], RIV[0])); for (let i = 1; i < RIV.length; i++) d = Math.min(d, seg(p, RIV[i - 1], RIV[i])); return d; };
+const homes = [], trees = [], pads = [], clear = (x, z, r) => seg([x, z], [-120, 88], [90, -87]) > 2.1 + r && nearRiver([x, z]) > 2.9 + r && x + r < coast(clamp(z, -43, 43)) - 3.6;
+const lot = (x0, x1, z0, z1, d) => {
+  const w = x1 - x0, l = z1 - z0;
+  if ((w > 3.6 || l > 3.6) && !(w < 5 && l < 5 && rnd() < .16)) { const k = .38 + rnd() * .24, g = d < 1 ? .5 : .16; if (w > l) { const m = x0 + w * k; lot(x0, m - g, z0, z1, d + 1); lot(m + g, x1, z0, z1, d + 1); } else { const m = z0 + l * k; lot(x0, x1, z0, m - g, d + 1); lot(x0, x1, m + g, z1, d + 1); } return; }
+  const x = (x0 + x1) / 2, z = (z0 + z1) / 2, r = Math.max(w, l) / 2;
+  if (!clear(x, z, r * .92)) { if (clear(x, z, .3) && x < coast(z) - 4) trees.push([x, z, .5 + rnd() * .35]); return; }
+  if (rnd() < .09) { for (let i = 0; i < 4; i++) trees.push([x0 + rnd() * w, z0 + rnd() * l, .45 + rnd() * .45]); return; }
+  homes.push([x0 + .1, z0 + .1, w - .2, l - .2, 1 + rnd() * 2 + (rnd() < .1 ? 3 : 0)]);
+};
+{ const gx = XS, gz = ZS; for (let i = 1; i < gx.length; i++) for (let j = 1; j < gz.length; j++) { const x0 = gx[i - 1] + 1.35, z0 = gz[j - 1] + 1.35, z1 = gz[j] - 1.35, x1 = gx[i] - 1.35; pads.push([x0, z0, x1 - x0, z1 - z0]); if (gx[i - 1] === 19 && gz[j - 1] === -34) continue; lot(x0 + .3, x1 - .3, z0 + .3, z1 - .3, 0); } }
+const XX = [-100, -88, -76, -64], ZZ = [-57, -46, 46, 57];
+{ const gx = [-112, ...XX, ...XS, 46], gz = [-68, -57, -46, ...ZS, 46, 57, 68]; for (let i = 1; i < gx.length; i++) for (let j = 1; j < gz.length; j++) { if (gx[i - 1] >= -52 && gx[i] <= 31 && gz[j - 1] >= -34 && gz[j] <= 35) continue; const x0 = gx[i - 1] + 1.35, z0 = gz[j - 1] + 1.35, z1 = gz[j] - 1.35, x1 = i === gx.length - 1 ? Math.min(coast(clamp(z0, -43, 43)), coast(clamp(z1, -43, 43))) - 4 : gx[i] - 1.35; if (x1 - x0 < 1.5) continue; pads.push([x0, z0, x1 - x0, z1 - z0]); lot(x0 + .3, x1 - .3, z0 + .3, z1 - .3, 0); } }
+for (let i = 4; i < RIV.length - 4; i++) for (const s of [-1, 1]) { const a = RIV[i - 1], b = RIV[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = RIV[i][0] + s * (b[1] - a[1]) / l * 2.9, z = RIV[i][1] - s * (b[0] - a[0]) / l * 2.9; if (XS.every(q => Math.abs(q - x) > 1.9) && ZS.every(q => Math.abs(q - z) > 1.9)) trees.push([x, z, .5 + rnd() * .35]); }
+
+/* ---------- route ---------- */
+const L = .62, HOS = [25.2, -27.6], PIN = [-4.9, -6.4], M = 40;
+const route = pts => {
+  const P = [pts[0]], bends = [], R = 1.5;
+  for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(R, la / 2.2, lc / 2.2), s = [b[0] + (a[0] - b[0]) / la * r, b[1] + (a[1] - b[1]) / la * r], e = [b[0] + (c[0] - b[0]) / lc * r, b[1] + (c[1] - b[1]) / lc * r]; for (let t = 0; t <= 1.001; t += .1) P.push([(1 - t) ** 2 * s[0] + 2 * t * (1 - t) * b[0] + t * t * e[0], (1 - t) ** 2 * s[1] + 2 * t * (1 - t) * b[1] + t * t * e[1]]); bends.push([P.length - 6, ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / la / lc]); }
+  P.push(pts.at(-1)); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const len = S.at(-1), at = d => { d = clamp(d, 0, len); let i = 1; while (i < S.length - 1 && S[i] < d) i++; const t = (d - S[i - 1]) / (S[i] - S[i - 1] || 1), a = P[i - 1], b = P[i]; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, r: Math.atan2(b[1] - a[1], b[0] - a[0]), i }; };
+  return { P, S, len, at, bends: bends.map(([i, c]) => [S[i], c]) };
+};
+const A = route([[-52, 12 - L], [-29.2, 12 - L], [-16.4, 1.35 - L], [-4 - L, 1 - L], [-4 - L, -5]]), B = route([[-4 - L, -5], [-4 - L, -11 - L], [8 - L, -11 - L], [8 - L, -23 - L], [HOS[0], -23 - L]]);
+
+/* ---------- map drawing, day and night ---------- */
+const DAY = { road: '#d3d9de', pad: '#eef0f2', roof: '#ffffff', shade: 'rgba(40,58,78,.16)', water: '#b9cbd9', sand: '#e6e9ea', tree: '#d5dedA', move: '#1f5be0', need: '#d7263d', ready: '#0b7a53', edge: '#fff' };
+const NIGHT = { road: '#1c2c42', pad: '#101c2c', roof: '#21334d', shade: 'rgba(0,0,0,.28)', water: '#0c2744', sand: '#142235', tree: '#1b3040', move: '#7ba6ff', need: '#ff5a6a', ready: '#46d39a', edge: '#0b1420' };
+const fit = cv => { const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1) * (cv.closest('.phone') ? Math.max(1, zoomed) : 1); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const k = cv.getContext('2d'); k.setTransform(d, 0, 0, d, 0, 0); return [k, w, h, d]; };
+let zoomed = 1;
+function city(cv, cam, c) {
+  const [k, w, h] = fit(cv), ax = w * (cam.ax ?? .5), ay = h * (cam.ay ?? .5), cs = Math.cos(cam.r), sn = Math.sin(cam.r), s = cam.s;
+  const px = (x, z) => { const dx = (x - cam.x) * s, dz = (z - cam.z) * s; return [ax + dx * cs - dz * sn, ay + dx * sn + dz * cs]; };
+  k.fillStyle = c.road; k.fillRect(0, 0, w, h); k.save(); k.translate(ax, ay); k.rotate(cam.r); k.scale(s, s); k.translate(-cam.x, -cam.z);
+  const R = Math.hypot(w, h) / s * .75, seen = (x, z) => Math.abs(x - cam.x) < R + 8 && Math.abs(z - cam.z) < R + 8;
+  k.fillStyle = c.pad; for (const p of pads) if (seen(p[0] + p[2] / 2, p[1] + p[3] / 2)) k.fillRect(...p);
+  k.lineCap = 'butt'; k.lineJoin = 'round'; const line = (pts, lw, col) => { k.strokeStyle = col; k.lineWidth = lw; k.beginPath(); pts.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.stroke(); };
+  const shore = (o, col) => { k.fillStyle = col; k.beginPath(); k.moveTo(300, -300); for (let z = -120; z <= 120; z += 2) k.lineTo(coast(clamp(z, -43, 43)) + o, z); k.lineTo(300, 300); k.fill(); };
+  line([[-130, -33], [-80, -24], ...RIV], 4.2, c.water); for (const x of [...XX, ...XS]) line([[x, -120], [x, 120]], 2.5, c.road); for (const z of [...ZZ, ...ZS]) line([[-160, z], [coast(z) - 3.4, z]], 2.5, c.road); line([[-120, 88], [90, -87]], 3.7, c.road); shore(-3.4, c.sand); shore(0, c.water);
+  k.fillStyle = c.shade; const ux = cs * .3 + sn * .16, uz = -sn * .3 + cs * .16; for (const b of homes) if (seen(b[0], b[1])) { const q = b[4] * .62; k.beginPath(); k.moveTo(b[0], b[1]); k.lineTo(b[0] + b[2], b[1]); k.lineTo(b[0] + b[2] + ux * q, b[1] + uz * q); k.lineTo(b[0] + b[2] + ux * q, b[1] + b[3] + uz * q); k.lineTo(b[0] + ux * q, b[1] + b[3] + uz * q); k.lineTo(b[0], b[1] + b[3]); k.fill(); }
+  k.fillStyle = c.roof; for (const b of homes) if (seen(b[0], b[1])) k.fillRect(b[0], b[1], b[2], b[3]);
+  k.fillStyle = c.tree; for (const t of trees) if (seen(t[0], t[1])) { k.beginPath(); k.arc(t[0], t[1], t[2] * .9, 0, 7); k.fill(); }
+  k.restore(); return { k, w, h, px, s, rot: cam.r, c };
+}
+const way = (m, r, from, col, lw) => { const { k, px } = m, a = r.at(from); k.strokeStyle = col; k.lineWidth = lw; k.lineJoin = k.lineCap = 'round'; k.beginPath(); k.moveTo(...px(a.x, a.z)); for (let i = a.i; i < r.P.length; i++) k.lineTo(...px(...r.P[i])); k.stroke(); };
+function van(m, x, z, r, len, label = '07', col = m.c.move) {
+  const { k, px, rot, c } = m, [X, Y] = px(x, z); k.save(); k.translate(X, Y); k.rotate(r + rot); const q = len / 44; k.scale(q, q);
+  k.fillStyle = 'rgba(16,22,29,.22)'; k.beginPath(); k.roundRect(-21, -9, 45, 24, 6); k.fill();
+  k.fillStyle = c.edge; k.beginPath(); k.roundRect(-24, -12.500, 48, 25, 7); k.fill(); k.fillStyle = col; k.beginPath(); k.roundRect(-22, -10.500, 44, 21, 5.500); k.fill();
+  k.fillStyle = '#10161d'; k.beginPath(); k.roundRect(9.500, -8.500, 6, 17, 2); k.fill(); const on = Math.sin(t * 6) > 0; k.fillStyle = on ? '#fff' : '#a9c4ff'; k.fillRect(3.500, -8, 3.500, 7); k.fillStyle = on ? '#a9c4ff' : '#fff'; k.fillRect(3.500, 1, 3.500, 7);
+  if (label) { k.fillStyle = '#fff'; k.fillRect(-18, -7, 17, 14); k.translate(-9.500, 0); if (Math.cos(r + rot) < -.01) k.rotate(Math.PI); k.fillStyle = '#1f5be0'; k.font = '800 11.500px Archivo,Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(label, 0, .8); } k.restore();
+}
+const pin = (m, x, z, n = '', beat = true) => { const { k, px, c } = m, [X, Y] = px(x, z); if (beat) for (const o of [0, .5]) { const p = calm ? .5 : (t / 1.8 + o) % 1; k.globalAlpha = 1 - p; k.strokeStyle = c.need; k.lineWidth = 2.5; k.beginPath(); k.arc(X, Y, 10 + p * 26, 0, 7); k.stroke(); k.globalAlpha = 1; } k.fillStyle = c.edge; k.beginPath(); k.arc(X, Y, 14, 0, 7); k.fill(); k.fillStyle = c.need; k.beginPath(); k.arc(X, Y, 11, 0, 7); k.fill(); if (n) { k.fillStyle = c.edge; k.font = '800 14px Archivo,Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(n, X, Y + 1); } };
+const hosp = (m, x, z, fill, size = 40) => { const { k, px, c } = m, [X, Y] = px(x, z), a = size / 2; k.save(); k.translate(X, Y); k.fillStyle = c.edge; k.beginPath(); k.roundRect(-a - 3, -a - 3, size + 6, size + 6, 9); k.fill(); k.beginPath(); k.roundRect(-a, -a, size, size, 7); k.clip(); k.fillStyle = c === DAY ? '#e6eeea' : '#1c3d36'; k.fillRect(-a, -a, size, size); k.fillStyle = c.ready; k.fillRect(-a, a - size * fill, size, size * fill); k.restore(); const q = size * .15, l = size * .3; k.fillStyle = fill > .6 ? c.edge : c.ready; k.fillRect(X - q / 1.6, Y - l, q * 1.25, l * 2); k.fillRect(X - l, Y - q / 1.6, l * 2, q * 1.25); k.strokeStyle = c.ready; k.lineWidth = 2; k.beginPath(); k.roundRect(X - a, Y - a, size, size, 7); k.stroke(); };
+const flag = (m, X, Y, s, bg, fg) => { const { k } = m; k.font = '600 14px Archivo,Arial'; k.textAlign = 'left'; k.textBaseline = 'middle'; const w = k.measureText(s).width + 18; k.fillStyle = bg; k.beginPath(); k.roundRect(X, Y - 14, w, 28, 4); k.fill(); k.fillStyle = fg; k.fillText(s, X + 9, Y + 1); return w; };
+
+/* ---------- one clock drives every screen ---------- */
+const END = 58, KEY = [[0, 0], [8, 1], [26, 7], [31, 15], [47, 20], [50, 20.4], [58, 21]];
+let t = 1, playing = !calm, tab = 'phones', vit = [0, 0, 0], prepSet = {}, cmp = 'E', cmpMix = 1, last = 0;
+const minute = x => { let i = 1; while (i < KEY.length - 1 && KEY[i][0] < x) i++; const [a, m] = KEY[i - 1], [b, n] = KEY[i]; return m + (n - m) * span(x, a, b); };
+const stamp = m => { const q = 20 * 60 + 40 + Math.floor(m + 1e-6), h = Math.floor(q / 60) % 12 || 12; return `${h}:${String(q % 60).padStart(2, '0')} pm`; };
+const PREP = [{ at: 11, name: 'ICU bed 3', wait: 'Asking the ward', busy: 'Hold it now', done: 'Held for this patient' }, { at: 23, name: 'Heart doctor', wait: 'Not called yet', busy: 'Dr. Meera is being called', done: 'Dr. Meera is ready' }, { at: 30, name: 'Trolley at gate 2', wait: 'Later', busy: 'Send it now', done: 'Waiting at the gate' }];
+const LOG = [[0, 'SOS sent'], [8, 'Ambulance 07 accepts'], [9, 'Hospital gets the alert'], [11, 'ICU bed 3 held'], [23, 'Heart doctor ready'], [26, 'Ambulance reaches him'], [31, 'On the way to hospital'], [49, 'Patient received']];
+$('log').innerHTML = LOG.map(([a, s]) => `<li data-a="${a}"><time>${stamp(minute(a))}</time><span>${s}</span></li>`).join('');
+const drive = x => { const a = .1; return x < a ? x * x / (2 * a) / (1 - a) : x > 1 - a ? 1 - (1 - x) ** 2 / (2 * a) / (1 - a) : (x - a / 2) / (1 - a); };
+function now() {
+  const g1 = drive(span(t, 8, 26)), g2 = drive(span(t, 31, 47)), m = minute(t), done = PREP.map((p, i) => prepSet[i] ?? t >= p.at), phase = t < 3 ? 'find' : t < 8 ? 'offer' : t < 26 ? 'out' : t < 31 ? 'with' : t < 49 ? 'back' : 'done';
+  const pos = t < 29 ? A.at(g1 * A.len) : B.at(g2 * B.len), smooth = clamp((span(t, 9, 11) + span(t, 11, 23) + span(t, 23, 30)) / 3);
+  return { m, g1, g2, phase, pos, done, ready: done[0] && done[1], fill: Object.keys(prepSet).length ? done.filter(Boolean).length / 3 : t < 9 ? 0 : smooth, toP: Math.ceil(7 - m - 1e-6), toH: Math.max(0, Math.ceil(20 - m - 1e-6)) };
+}
+const tell = s => { const e = $('say'); e.textContent = s; e.classList.add('on'); clearTimeout(tell.x); tell.x = setTimeout(() => e.classList.remove('on'), 2600); };
+
+/* ---------- phones ---------- */
+let headR = 0;
+function phones(s) {
+  for (const li of $('log').children) li.classList.toggle('on', t >= +li.dataset.a);
+  const out = s.phase === 'out', find = s.phase === 'find' || s.phase === 'offer', back = s.phase === 'back', fin = s.phase === 'done';
+  put('pEta', find ? 'Finding' : out ? s.toP : s.phase === 'with' ? 'Here' : fin ? 'Safe' : s.toH || 'Here'); $('pEta').style.fontSize = /\d/.test($('pEta').textContent) ? '' : '58px';
+  put('pLine', find ? 'the best ambulance for you' : out ? 'min until ambulance 07 reaches you' : s.phase === 'with' ? 'The crew is with him now' : fin ? 'He is with the heart doctor' : s.toH ? 'min to the hospital' : 'You are at gate 2');
+  put('pPill', find ? 'Location sent' : out ? 'Ravi is driving' : fin ? 'Coastline Hospital' : 'Travelling together');
+  put('pA', find ? 'Asking the crew' : out ? 'On the way to you' : s.phase === 'with' ? 'With you' : fin ? 'Free again' : 'Going to hospital'); $('pAi').style.width = (find ? 3 : fin ? 100 : (s.g1 * .55 + s.g2 * .45) * 97 + 3) + '%';
+  put('pH', t < 9 ? 'Choosing' : !s.done[0] ? 'Asking for a bed' : !s.done[1] ? 'Bed held, calling doctor' : 'Bed and doctor ready'); $('pHi').style.width = Math.max(3, s.fill * 100) + '%';
+  put('pTipT', find || out ? 'While you wait' : fin ? 'All done' : 'Good to know'); put('pTip', find || out ? 'Help him sit down and rest. Loosen tight clothes. If he stops responding, call 108 at once.' : s.phase === 'with' ? 'Keep his medicine list and ID card ready.' : fin ? 'Ask for Dr. Meera at the ICU desk on floor 2.' : 'His bed is held. Go to gate 2, not the front desk.');
+  const c = s.pos, near = out || find ? [(c.x + PIN[0]) / 2, (c.z + PIN[1]) / 2, Math.hypot(c.x - PIN[0], c.z - PIN[1])] : [(c.x + HOS[0]) / 2, (c.z + HOS[1]) / 2, Math.hypot(c.x - HOS[0], c.z - HOS[1])], cv = $('mapP');
+  const m = city(cv, { x: near[0], z: near[1], r: -.17, s: clamp(cv.clientWidth * .66 / (near[2] + 3), 5.6, 14), ay: .54 }, DAY);
+  if (out) way(m, A, s.g1 * A.len, DAY.move, 7); if (back || s.phase === 'with') way(m, B, s.g2 * B.len, DAY.move, 7);
+  hosp(m, ...HOS, s.fill); if (find || out) pin(m, ...PIN); if (!fin) van(m, c.x, c.z, c.r, 46);
+
+  const o = $('offer'), live = t >= 3 && t < 8; o.classList.toggle('gone', !live); const left = Math.max(1, Math.ceil(30 - span(t, 3, 8) * 12)); put('left', left); $('ring').setAttribute('stroke-dasharray', `${left / 30 * 100} 100`);
+  const r = out ? A : B, d = (out ? s.g1 : s.g2) * r.len, bend = r.bends.find(b => b[0] > d + .3 && Math.abs(b[1]) > .3), drv = out || back && t < 47; $('turn').hidden = !drv;
+  if (drv) { const far = (bend ? bend[0] : r.len) - d, mt = Math.max(20, Math.round(far * M / 20) * 20), lf = bend && bend[1] < 0; put('turnD', mt >= 1000 ? (mt / 1000).toFixed(1) + ' km' : mt + ' m'); put('turnT', bend ? (lf ? 'Turn left' : 'Turn right') : out ? 'Patient is ahead' : 'Gate 2 is on the left'); $('turnP').setAttribute('d', !bend ? 'M19 33V7M9 17L19 7l10 10' : lf ? 'M29 33V17H8M17 7L7 17l10 10' : 'M9 33V17h21M21 7l10 10-10 10'); }
+  put('dT', find ? 'You are free' : out ? `${s.toP} min to the patient` : s.phase === 'with' ? 'How is he now?' : fin ? 'You are free' : s.toH ? `${s.toH} min to Coastline Hospital` : 'You are at gate 2');
+  put('dS', find ? 'Stay near the main road' : out ? 'Chest pain, man, 54. House with a blue gate.' : s.phase === 'with' ? 'Tap what is true. The hospital sees it at once.' : fin ? 'Case closed by the hospital' : 'ICU bed 3, Dr. Meera, gate 2');
+  $('vit').hidden = !(s.phase === 'with' || back); $('dH').hidden = find || fin; $('dH').className = 'strip' + (s.ready ? '' : ' wait');
+  const msg = s.ready ? 'Bed and doctor are ready' : s.done[0] ? 'Bed held. Calling the heart doctor' : 'Asking Coastline Hospital for a bed'; if ($('dH').dataset.s !== msg) { $('dH').dataset.s = msg; $('dH').innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${s.ready ? 'M4 10.500l4 4 8-9' : 'M10 5v5l3 2.500'}"/>${s.ready ? '' : '<circle cx="10" cy="10" r="8"/>'}</svg>${msg}`; }
+  put('next', find ? 'Go off duty' : out ? 'I reached the patient' : s.phase === 'with' ? 'Patient is in' : fin ? 'Ready for next case' : 'I reached the hospital');
+  let dr = c.r - headR; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); headR += dr * (last === -1 || calm ? 1 : .09);
+  const n = city($('mapD'), { x: c.x, z: c.z, r: -headR - Math.PI / 2, s: 19, ay: .7 }, DAY); if (out) way(n, A, s.g1 * A.len, DAY.move, 13); if (back || s.phase === 'with') way(n, B, s.g2 * B.len, DAY.move, 13); hosp(n, ...HOS, s.fill, 54); if (find || out) pin(n, ...PIN); van(n, c.x, c.z, c.r, 62);
+}
+
+/* ---------- hospital ---------- */
+const beds = { ICU: { n: 8, full: [0, 1, 4, 5, 7] }, Emergency: { n: 10, full: [0, 2, 3, 4, 6, 7, 9] }, General: { n: 16, full: [0, 1, 2, 4, 5, 6, 8, 9, 11, 12, 14] } }, docs = [['Heart', 'Dr. Meera', 1], ['Crash injury', 'Dr. Arjun', 1], ['Baby birth', 'Dr. Fathima', 1], ['Child care', 'No one', 0]];
+$('prep').innerHTML = PREP.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="false"><b>${p.name}</b><span></span></button>`).join('');
+const ward = () => { $('wards').innerHTML = Object.entries(beds).map(([k, w]) => `<h3>${k} <span></span></h3><div class="beds">${Array.from({ length: w.n }, (_, i) => `<button type="button" data-w="${k}" data-i="${i}"><span>${i + 1}</span></button>`).join('')}</div>`).join(''); };
+ward(); $('docs').innerHTML = docs.map((d, i) => `<button type="button" role="switch" aria-checked="${!!d[2]}" data-i="${i}">${d[0]}<span>${d[1]}</span><i></i></button>`).join('');
+function hospital(s) {
+  const e = $('hEta'), arrived = s.toH === 0, fin = s.phase === 'done', find = t < 9, v = find ? '–' : fin ? 'In' : arrived ? 'Here' : s.toH; if (e.dataset.v !== String(v)) { e.dataset.v = v; e.textContent = v; if (typeof v === 'number') { const u = document.createElement('small'); u.textContent = 'min'; e.append(u); } }
+  put('hT', find ? 'No one on the way' : 'Chest pain, man, 54'); put('hS', find ? 'New alerts show here first' : fin ? 'Bed and doctor were ready 14 min before he came' : s.phase === 'out' ? 'Ambulance 07 is driving to him' : s.phase === 'with' ? 'The crew is with him' : arrived ? 'Ambulance 07 is at gate 2' : 'Ambulance 07 is coming to you');
+  const names = ['Awake', 'Breathing', 'On oxygen'], html = find || s.phase === 'out' ? '<span>Crew report comes when they reach him</span>' : names.map((n, i) => `<span class="${vit[i] ? 'on' : ''}">${n}${vit[i] ? '' : ': not checked'}</span>`).join(''); if ($('hV').dataset.h !== html) { $('hV').dataset.h = html; $('hV').innerHTML = html; } $('hV').hidden = find;
+  [...$('prep').children].forEach((b, i) => { const p = PREP[i], d = !find && s.done[i]; b.setAttribute('aria-pressed', d); b.children[1].textContent = d ? p.done : find ? 'Waiting for a case' : i && !s.done[i - 1] ? p.wait : p.busy; });
+  for (const b of $('wards').querySelectorAll('button')) { const w = b.dataset.w, i = +b.dataset.i, mine = w === 'ICU' && i === 2, st = mine && !find && s.done[0] ? (fin ? 'full' : 'held') : beds[w].full.includes(i) ? 'full' : ''; if (b.className !== st) b.className = st; const l = `${w} bed ${i + 1}, ${st === 'held' ? 'held' : st ? 'in use' : 'free'}`; if (b.ariaLabel !== l) b.ariaLabel = l; }
+  document.querySelectorAll('#wards h3').forEach(h => { const g = h.nextElementSibling, f = [...g.children].filter(b => !b.className).length, x = h.firstElementChild, s2 = f === 1 ? '1 free' : `${f} free`; if (x.textContent !== s2) x.textContent = s2; });
+  const [k, w, h] = fit($('road')), y = h * .62, x0 = 26, x2 = w - 40, x1 = x0 + (x2 - x0) * .46, X = t < 29 ? x0 + (x1 - x0) * s.g1 : x1 + (x2 - x1) * s.g2; k.clearRect(0, 0, w, h); k.lineCap = 'round'; k.lineWidth = 22; k.strokeStyle = '#e3e7ea'; k.beginPath(); k.moveTo(x0, y); k.lineTo(x2, y); k.stroke();
+  if (!find) { k.strokeStyle = DAY.move; k.lineWidth = 7; k.beginPath(); k.moveTo(X, y); k.lineTo(x2, y); k.stroke(); } const m = { k, px: (a, b) => [a, b], rot: 0, c: DAY }; hosp(m, x2, y, find ? 0 : s.fill, 46); if (t < 29) pin(m, x1, y, '', !find); if (!fin) van(m, X, y, 0, 58);
+  k.font = '600 14px Archivo,Arial'; k.fillStyle = '#55616e'; k.textBaseline = 'alphabetic'; k.textAlign = 'center'; k.fillText(t < 29 ? 'Patient' : `Picked up ${stamp(15)}`, x1, y - 28); k.textAlign = 'right'; k.fillText('Gate 2', w - 18, y - 32); k.textAlign = 'left'; if (X > 130) k.fillText('Base', x0 - 8, y - 28);
+}
+
+/* ---------- control room ---------- */
+const FLEET = [[-28, 1, 0, 1.6], [-40, 1, 30, 1.3], [19, 1, 55, 1.5], [35, 0, 20, 1.4], [24, 0, 60, 1.7], [-34, 0, 45, 1.2]], HS = [[-46, -29, 6], [-22, 29, 2], [25, 18, 0], [-9, -29, 4]];
+function control(s) {
+  put('cClock', stamp(s.m)); const list = [['Chest pain, man, 54', s.phase === 'done' ? 'Done' : s.phase === 'find' || s.phase === 'offer' ? 'Now' : s.phase === 'out' ? s.toP + ' min' : s.toH ? s.toH + ' min' : 'Here', s.phase === 'out' ? 'Ambulance 07 to patient' : s.phase === 'with' ? 'Ambulance 07 with patient' : s.phase === 'back' ? 'Ambulance 07 to Coastline' : s.phase === 'done' ? 'Patient received, 07 is free' : 'Asking ambulance 07', s.phase === 'done' ? 'ready' : s.phase === 'find' || s.phase === 'offer' ? 'need' : 'move'], ['Road crash, two people', '18 min', 'Ambulance 12 to Coastline', 'move'], ['Baby birth', '26 min', 'Ambulance 03 to Coastline', 'move'], ['Trouble breathing, woman, 67', 'Here', 'Ambulance 15 at Hilltop', 'ready']];
+  const h = list.map(([a, b, c, d]) => `<li><i style="background:var(--${d})"></i><b>${a}</b><em>${b}</em><small>${c}</small></li>`).join(''); if ($('cases').dataset.h !== h) { $('cases').dataset.h = h; $('cases').innerHTML = h; }
+  put('whyS', s.ready ? 'Heart doctor ready, ICU bed 3 held' : s.done[0] ? 'ICU bed 3 held, calling heart doctor' : 'Heart doctor on duty, 3 ICU beds free');
+  const cv = $('mapC'), W = cv.clientWidth, wide = innerWidth > 1100, m = city(cv, { x: wide ? -6 : -4, z: wide ? -3 : -2, r: -.12, s: wide ? Math.max(W / 150, cv.clientHeight / 72) : Math.max(W / 100, cv.clientHeight / 70), ax: .5 }, NIGHT), { k } = m;
+  for (const [ln, v, s0, q] of FLEET) { const len = v ? 82 : 90, p = ((s0 + t * q) % len) - len / 2; k.globalAlpha = clamp((len / 2 - Math.abs(p)) / 4) * .85; van(m, v ? ln + .62 : p - 9, v ? p : ln - .62, v ? Math.PI / 2 : 0, 25, '', '#5e8ae6'); k.globalAlpha = 1; }
+  for (const [x, z, n] of HS) { hosp(m, x, z, n ? .35 + n / 10 : 0, 28); const [X, Y] = m.px(x, z); flag(m, X + 20, Y, n ? n + ' beds' : 'Full', n ? '#12362e' : '#26364a', n ? '#46d39a' : '#9fb0c2'); }
+  if (s.phase === 'out') way(m, A, s.g1 * A.len, NIGHT.move, 5); if (s.phase === 'back' || s.phase === 'with') way(m, B, s.g2 * B.len, NIGHT.move, 5); hosp(m, ...HOS, s.fill, 40); if (t < 26) pin(m, ...PIN); if (s.phase !== 'done') van(m, s.pos.x, s.pos.z, s.pos.r, 40);
+  /* two patients, two ambulances: who goes where */
+  cmpMix += ((cmp === 'E' ? 1 : 0) - cmpMix) * (calm ? 1 : .1); const E = cmpMix, Z = 12, a = [-7, Z], b = [16, Z], p1 = [3, Z], p2 = [-19, Z], arc = (from, to, up, o, mins, bad) => { if (o < .02) return; const [x0, y0] = m.px(...from), [x1, y1] = m.px(...to), mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - up; k.globalAlpha = o; k.strokeStyle = bad ? NIGHT.need : NIGHT.move; k.lineWidth = 4; k.lineCap = 'round'; k.beginPath(); k.moveTo(x0, y0); k.quadraticCurveTo(mx, my, x1, y1); k.stroke(); flag(m, mx - 24, (y0 + y1) / 4 + my / 2, mins + ' min', bad ? NIGHT.need : NIGHT.move, '#0b1420'); k.globalAlpha = 1; };
+  arc(a, p1, -56, 1 - E, 3); arc(b, p2, -150, 1 - E, 15, 1); arc(a, p2, -70, E, 4); arc(b, p1, -70, E, 5); pin(m, ...p1, '1', false); pin(m, ...p2, '2', false); van(m, ...a, Math.PI, 38, '21'); van(m, ...b, Math.PI, 38, '18');
+}
+function compare(c) { cmp = c; const v = c === 'E' ? [5, 4] : [3, 15]; $('cmpE').setAttribute('aria-pressed', c === 'E'); $('cmpN').setAttribute('aria-pressed', c !== 'E'); v.forEach((n, i) => { const e = $('b' + (i + 1)); e.style.width = n / 15 * 100 + '%'; e.classList.toggle('bad', n > 10); put('n' + (i + 1), n + ' min'); }); put('worst', Math.max(...v)); if (!playing) draw(); }
+
+/* ---------- run ---------- */
+const VIEWS = { phones, hospital, control };
+function draw() { const s = now(); VIEWS[tab](s); $('scrub').value = t * 10; $('scrub').style.setProperty('--p', t / END * 100 + '%'); put('clock', stamp(s.m)); put('stage', { find: 'Finding an ambulance', offer: 'Driver has 30 seconds to answer', out: 'Ambulance to patient, hospital gets ready', with: 'Crew is with the patient', back: 'Going to the hospital', done: 'Patient received' }[s.phase]); }
+function size() { const p = $('phones'), k = innerWidth > 860 ? clamp((p.clientHeight - 36) / 800, .6, 1.15) : 1; if (p.clientHeight) { zoomed = k; for (const e of p.querySelectorAll('.phone')) e.style.zoom = k; } draw(); }
+function show(id) { tab = id; for (const v of Object.keys(VIEWS)) { $(v).hidden = v !== id; $('tab-' + v).setAttribute('aria-selected', v === id); $('tab-' + v).tabIndex = v === id ? 0 : -1; } document.documentElement.classList.toggle('night', id === 'control'); last = -1; size(); }
+const icon = () => { $('playI').setAttribute('d', playing ? 'M3 2h3.500v12H3zM9.500 2H13v12H9.500z' : 'M4 1.800v12.400L14 8z'); $('play').ariaLabel = playing ? 'Pause' : 'Play'; };
+const jump = x => { t = x; if (x < 9) { prepSet = {}; vit = [0, 0, 0]; paintVit(); } last = -1; draw(); };
+const paintVit = () => [...$('vit').children].forEach((b, i) => b.setAttribute('aria-pressed', !!vit[i]));
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.id.slice(4)); };
+document.querySelector('.tabs').onkeydown = e => { const k = Object.keys(VIEWS), i = k.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0); if (k[i] && k[i] !== tab) { show(k[i]); $('tab-' + k[i]).focus(); } };
+$('play').onclick = () => { playing = !playing; if (playing && t >= END - .1) jump(0); icon(); };
+$('scrub').oninput = e => { const x = +e.target.value / 10; if (x < 9 && t >= 9) { prepSet = {}; vit = [0, 0, 0]; paintVit(); } t = x; last = -1; draw(); };
+$('accept').onclick = () => jump(8.05); $('reject').onclick = () => { tell('Passed to ambulance 12, the next best'); jump(0); };
+$('next').onclick = () => { const p = now().phase; if (p === 'find') tell('You are off duty. No cases will come.'); else jump({ offer: 8.05, out: 26, with: 31, back: 49.1, done: 0 }[p]); };
+$('vit').onclick = e => { const b = e.target.closest('button'); if (!b) return; vit[+b.dataset.v] ^= 1; paintVit(); draw(); };
+$('call').onclick = () => tell('Calling Ravi, ambulance 07'); $('share').onclick = () => tell('Live link copied. It stops when the case closes.'); $('over').onclick = () => tell('Pick a hospital and give a reason. It is saved in the log.');
+$('prep').onclick = e => { const b = e.target.closest('button'); if (!b || t < 9) return; const d = now().done; d[+b.dataset.i] = !d[+b.dataset.i]; d.forEach((v, i) => prepSet[i] = v); draw(); };
+$('wards').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.className === 'held') return tell('ICU bed 3 is held for the chest pain patient'); const f = beds[b.dataset.w].full, i = +b.dataset.i, at = f.indexOf(i); at < 0 ? f.push(i) : f.splice(at, 1); draw(); };
+$('docs').onclick = e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); };
+$('cmpE').onclick = () => compare('E'); $('cmpN').onclick = () => compare('N');
+let autoVit = 0; const loop = n => { const dt = Math.min(.05, (n - (last > 0 ? last : n)) / 1000); if (!document.hidden) { if (playing) { t += dt; if (t >= END) { t = 0; prepSet = {}; vit = [0, 0, 0]; paintVit(); autoVit = 0; } if (t > 28 && t < 28.1 && !vit.some(Boolean)) { vit = [1, 1, 0]; paintVit(); } } if (playing || Math.abs((cmp === 'E' ? 1 : 0) - cmpMix) > .01) draw(); } last = n; requestAnimationFrame(loop); };
+compare('E'); icon(); show({ '#hospital': 'hospital', '#control': 'control' }[location.hash] || 'phones'); const ro = new ResizeObserver(size); ro.observe(document.body); document.fonts?.ready.then(draw); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

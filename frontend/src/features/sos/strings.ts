@@ -1,0 +1,40 @@
+import type { LocationStatus } from '@/shared/lib/location';
+
+export const sos = {
+  title: 'Where should we come?',
+  forPerson: (name: string) => `For ${name}`,
+  location: {
+    asking: 'Finding your location…',
+    ok: 'This is where we will come. Tap the map to move the pin.',
+    weak: 'Your location is not exact. Tap the map to move the pin.',
+    blocked: 'Location is blocked. Tap the map or type the address.',
+    outside: 'You are outside the demo city. Tap the map or type an address.',
+  } satisfies Record<LocationStatus, string>,
+  tryLocation: 'Use my location again',
+  address: 'Address',
+  addressHint: 'For example: 4th Cross, near 14th Street',
+  noMatch: 'No street like that here. Tap the map to place the pin.',
+  what: 'What is happening?',
+  pinFirst: 'Place the pin first.',
+  types: { heart: 'Heart', crash: 'Crash', breathing: 'Breathing', birth: 'Baby birth', other: 'Other' },
+  sendNow: 'Send now',
+  countdown: (s: number) => `Choose one, or we send it as critical in ${s} seconds.`,
+  sending: 'Sending your SOS',
+  mapLabel: 'Map of the demo city for placing your pin',
+  noPin: 'No pin placed yet',
+  pinAt: (where: string) => `Pin placed at ${where}`,
+  offlineTitle: 'You are offline',
+  offlineBody:
+    'Call 108 now. If you also choose what is happening, the request is kept and sent only when you say so.',
+  held: 'Your request is kept on this phone.',
+  confirmHeld: 'You are back online. Send the request now?',
+  sendHeld: 'Send it now',
+  dropHeld: 'Do not send',
+  lockedTitle: 'SOS in the app is locked',
+  lockedBody: (until: string) =>
+    `Because of proven fake reports, in-app SOS is locked until ${until}. Calling 108 always works.`,
+  appeal: 'Appeal this',
+  staffTitle: 'Staff accounts cannot send an SOS',
+  staffBody: 'Log out first, or call 108.',
+  home: 'Go to my screen',
+};
