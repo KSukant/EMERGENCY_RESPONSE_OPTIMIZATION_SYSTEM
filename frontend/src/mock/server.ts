@@ -13,6 +13,7 @@ type Message =
   | { kind: 'event'; event: LiveEvent };
 
 const SPEED = Number(import.meta.env.VITE_DEMO_SPEED) || 10;
+/** Session storage belongs to one tab, so each tab keeps its own role. */
 const USER_KEY = 'eros.demo.session';
 const GUEST_KEY = 'eros.demo.guest';
 
@@ -82,7 +83,7 @@ export function createDemoTransport(): Transport {
       }
       return {
         status: 503,
-        body: { error: { code: 'unavailable', message: 'The demo server is not answering.' } },
+        body: { error: { code: 'unavailable', message: 'The server is not answering.' } },
       };
     } finally {
       waiting.delete(id);

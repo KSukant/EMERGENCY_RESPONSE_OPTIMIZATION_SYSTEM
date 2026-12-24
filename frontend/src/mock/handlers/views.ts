@@ -10,9 +10,11 @@ import type {
   User,
 } from '@/shared/api/contract';
 import type { HospitalBoard } from '@/shared/api/contract-desk';
+import { secondsToGate, secondsToPatient } from '@/shared/lib/eta';
 import { legProgress } from '@/shared/lib/path';
 import { freeBeds, WARD_SIZE } from '../engine/beds';
-import { wantedType } from '../engine/choose';
+import { needs, wantedType } from '../engine/choose';
+import { nextBed } from '../engine/hospital';
 import { isOpen, roadMetres, roadSeconds } from '../engine/core';
 import type { AmbulanceRec, CaseRec, DemoState, HospitalRec, UserRec } from '../engine/types';
 import type { Ward } from '@/shared/api/contract';
@@ -97,6 +99,8 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
     partialHospital,
     redCleared,
     wrongPlace,
+    scale,
+    undo,
     ...rest
   } = c;
   void [
@@ -114,7 +118,10 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
     partialHospital,
     redCleared,
     wrongPlace,
+    undo,
   ];
+  const span = (from?: number, to?: number) =>
+    from && to ? Math.max(1, Math.round(((to - from) * scale) / 60_000)) : null;
   const left = (leg: CaseRec['legToPatient']) =>
     leg ? ((1 - legProgress(leg, now)) * leg.duration * s.speed) / 1000 : null;
   return {
@@ -122,6 +129,11 @@ export function caseView(s: DemoState, c: CaseRec, now: number): Case {
     hospitalName: s.hospitals.find((h) => h.id === c.hospitalId)?.name ?? null,
     etaToPatient: c.state === 'to_patient' ? left(c.legToPatient) : null,
     etaToHospital: c.state === 'to_hospital' ? left(c.legToHospital) : null,
+    took: {
+      reached: span(c.times.new, c.times.with_patient),
+      drive: span(c.times.to_patient, c.times.with_patient),
+      hospital: span(c.times.to_hospital, c.times.handed_over),
+    },
   };
 }
 
@@ -148,6 +160,7 @@ export function offerCard(s: DemoState, a: AmbulanceRec, now: number): OfferCard
     age: c.patient.age,
     sex: c.patient.sex,
     address: c.address,
+    position: c.position,
     distanceM: roadMetres(a.position, c.position),
     etaSeconds: roadSeconds(a.position, c.position),
     needs: wantedType(c),
@@ -180,7 +193,7 @@ export function liveView(s: DemoState, c: CaseRec, now: number): LiveView {
       position: d.ambulance.position,
       heading: d.ambulance.heading,
     },
-    hospital: d.hospital && { name: d.hospital.name, position: d.hospital.position },
+    hospital: d.hospital && { name: d.hospital.name, position: d.hospital.position, gate: d.hospital.gate },
     legToPatient: d.legToPatient,
     legToHospital: d.legToHospital,
     prep: d.prep,
@@ -197,16 +210,15 @@ export function hospitalBoard(s: DemoState, h: HospitalRec, now: number): Hospit
     .filter((c) => isOpen(c) && c.hospitalId === h.id && c.hospitalState !== 'released')
     .filter((c) => c.hospitalState !== 'asking')
     .map((c) => detailView(s, c, now));
-  const eta = (c: CaseDetail) =>
-    c.state === 'handed_over'
-      ? 0
-      : (c.etaToHospital ?? (c.etaToPatient ?? 600) + roadSeconds(c.position, h.position));
+  const eta = (c: CaseDetail) => secondsToGate(c, h.position, now);
+  const coming = asked && detailView(s, asked, now);
+  const left = coming ? secondsToPatient(coming, now) : null;
   return {
     hospital: hospitalView(h),
     beds: h.beds,
     checks: h.checks.map(({ ward, confirmedAt }) => ({ ward, confirmedAt })),
     request:
-      pending && asked
+      pending && asked && coming
         ? {
             ...pending,
             type: asked.type,
@@ -214,7 +226,11 @@ export function hospitalBoard(s: DemoState, h: HospitalRec, now: number): Hospit
             age: asked.patient.age,
             sex: asked.patient.sex,
             address: asked.address,
-            etaSeconds: roadSeconds(asked.position, h.position),
+            etaSeconds: eta(coming),
+            toPatientSeconds: left,
+            bed: nextBed(h, asked),
+            doctor:
+              h.specialists[needs[asked.type].speciality] || asked.partialHospital ? asked.doctorName : '',
           }
         : null,
     arrivals: arrivals.sort((a, b) => eta(a) - eta(b)),

@@ -122,6 +122,14 @@ export const Case = z.object({
     .object({ name: z.string(), reason: z.string(), at: z.number(), confirmed: z.boolean() })
     .nullable(),
   reporter: z.object({ badge: BadgeKind, trueCount: z.number() }),
+  /** whole minutes on the road clock: SOS to crew, crew accepting to arriving, pick up to hospital */
+  took: z
+    .object({
+      reached: z.number().nullable(),
+      drive: z.number().nullable(),
+      hospital: z.number().nullable(),
+    })
+    .optional(),
 });
 
 export const CaseEvent = z.object({
@@ -154,6 +162,7 @@ export const OfferCard = Offer.extend({
   age: z.number().nullable(),
   sex: z.string().nullable(),
   address: z.string(),
+  position: Position,
   distanceM: z.number(),
   etaSeconds: z.number(),
   needs: z.enum(['basic', 'advanced']),
@@ -173,7 +182,7 @@ export const LiveView = z.object({
   hospitalState: HospitalState,
   position: Position,
   ambulance: z.object({ number: z.string(), position: Position, heading: z.number() }).nullable(),
-  hospital: z.object({ name: z.string(), position: Position }).nullable(),
+  hospital: z.object({ name: z.string(), position: Position, gate: z.string() }).nullable(),
   legToPatient: Leg.nullable(),
   legToHospital: Leg.nullable(),
   prep: Case.shape.prep,
@@ -211,6 +220,8 @@ export const LiveEvent = z.object({
   ambulanceId: z.string().optional(),
   position: Position.optional(),
   heading: z.number().optional(),
+  /** with `case.updated`: the changed case, so screens need not ask before showing it */
+  case: CaseDetail.optional(),
 });
 
 export const SosRequest = z.object({
@@ -231,7 +242,7 @@ export const CaseExtras = z
   })
   .partial();
 
-export const DriverStep = z.enum(['reached', 'picked', 'arrived', 'confirm_hospital']);
+export const DriverStep = z.enum(['reached', 'picked', 'arrived', 'confirm_hospital', 'undo']);
 export const ProblemKind = z.enum(['breakdown', 'wrong_place', 'no_patient', 'second_ambulance']);
 
 export type Role = z.infer<typeof Role>;
@@ -262,3 +273,12 @@ export type SosRequest = z.infer<typeof SosRequest>;
 export type CaseExtras = z.infer<typeof CaseExtras>;
 export type DriverStep = z.infer<typeof DriverStep>;
 export type ProblemKind = z.infer<typeof ProblemKind>;
+
+/** GET /city/now: what the front page may show to anyone. Counts only. */
+export const CityNow = z.object({
+  freeAmbulances: z.number(),
+  freeBeds: z.number(),
+  openCases: z.number(),
+  reportsToCheck: z.number(),
+});
+export type CityNow = z.infer<typeof CityNow>;

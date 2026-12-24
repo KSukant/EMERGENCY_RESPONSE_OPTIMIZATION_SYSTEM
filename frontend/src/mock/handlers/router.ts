@@ -69,7 +69,7 @@ export function handle(s: DemoState, routes: Route[], req: DemoRequest, now = Da
     for (const [method, pattern, handler] of routes) {
       const params = method === req.method ? match(pattern, path) : null;
       if (!params) continue;
-      const open = path.startsWith('/auth/') || path.startsWith('/dev/');
+      const open = ['/auth/', '/dev/', '/city/'].some((p) => path.startsWith(p));
       const ctx: Ctx = {
         s,
         now,

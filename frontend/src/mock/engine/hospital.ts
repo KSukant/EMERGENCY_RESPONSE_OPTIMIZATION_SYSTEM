@@ -131,6 +131,23 @@ export function acceptRequest(s: DemoState, c: CaseRec, by: string, now: number)
   setPrep(s, c, 'bed', true, by, now);
 }
 
+/** The bed that "Accept" would hold, as staff read it. */
+export function nextBed(h: HospitalRec, c: CaseRec) {
+  const ward = wardFor(h, c);
+  const bed = heldFor(h, c.id) ?? h.beds.find((b) => b.ward === ward && b.state === 'free');
+  return bed ? `${say.bed[bed.ward]} ${bed.number}` : '';
+}
+
+/** One tap by staff: the bed is held, the doctor called and the trolley sent. */
+export function acceptAll(s: DemoState, c: CaseRec, by: string, now: number) {
+  const h = hospitalOf(s, c);
+  acceptRequest(s, c, by, now);
+  // the bed may have gone in the meantime, and the case with it
+  if (!h || c.hospitalId !== h.id || !c.prep.bed) return;
+  if (h.specialists[needs[c.type].speciality] || c.partialHospital) setPrep(s, c, 'doctor', true, by, now);
+  setPrep(s, c, 'trolley', true, by, now);
+}
+
 export function rejectRequest(s: DemoState, c: CaseRec, reason: RejectReason, now: number) {
   const req = pendingRequest(s, c);
   const h = hospitalOf(s, c);
@@ -151,7 +168,7 @@ export function tickHospital(s: DemoState, c: CaseRec, now: number): boolean {
   const since = now - c.askedAt;
   const req = pendingRequest(s, c);
   if (req) {
-    if (!staffed && since >= Math.min(4000, drive * 0.15)) {
+    if (!staffed && since >= 5000) {
       if (s.flags.hospitalDeclines) {
         s.flags.hospitalDeclines = false;
         changeHospital(s, c, now, say.declined(h.name));

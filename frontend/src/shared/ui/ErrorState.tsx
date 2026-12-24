@@ -14,7 +14,7 @@ export function ErrorState({
   return (
     <div role="alert" className="grid justify-items-start gap-3 p-5">
       <p className="flex items-start gap-2 font-semibold">
-        <CircleAlert size={20} className="mt-0.5 shrink-0" aria-hidden />
+        <CircleAlert size={20} className="mt-1 shrink-0" aria-hidden />
         {message}
       </p>
       {onRetry && (

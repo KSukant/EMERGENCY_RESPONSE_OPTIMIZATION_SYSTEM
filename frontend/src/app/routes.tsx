@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import { Navigate } from 'react-router';
+import { OPEN_PORTALS } from '@/shared/lib/login-mode';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { NotFoundPage, RouteError } from './ErrorPages';
 import { RequireRole } from './guards';
@@ -29,7 +31,9 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <Skeleton lines={5} />,
     children: [
       { path: '/', lazy: page(() => import('@/features/auth/pages/LoginPage')) },
-      { path: '/signup', lazy: page(() => import('@/features/auth/pages/SignupPage')) },
+      OPEN_PORTALS
+        ? { path: '/signup', element: <Navigate to="/" replace /> }
+        : { path: '/signup', lazy: page(() => import('@/features/auth/pages/SignupPage')) },
       { path: '/sos', lazy: page(() => import('@/features/sos/pages/SosPage')) },
       { path: '/sos/case/:id', lazy: page(() => import('@/features/patient/pages/LiveCasePage')) },
       { path: '/live/:token', lazy: page(() => import('@/features/live-share/pages/LiveSharePage')) },

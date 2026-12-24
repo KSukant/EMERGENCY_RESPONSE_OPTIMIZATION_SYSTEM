@@ -95,6 +95,19 @@ export const authRoutes: Route[] = [
     },
   ],
   [
+    // Open portals only: the tab left a portal. The engine takes over its part; duty and cases stay.
+    'POST',
+    '/auth/leave',
+    (ctx) => {
+      const u = ctx.s.users.find((x) => x.id === ctx.cookie.userId);
+      const mine = ctx.s.ambulances.find((x) => x.id === u?.ambulanceId);
+      if (mine) mine.humanSeenAt = 0;
+      const h = ctx.s.hospitals.find((x) => x.id === u?.hospitalId);
+      if (h) h.humanSeenAt = 0;
+      ctx.setCookie({ userId: null });
+    },
+  ],
+  [
     'POST',
     '/auth/logout',
     (ctx) => {
@@ -116,7 +129,7 @@ export const authRoutes: Route[] = [
     (ctx) => {
       const phone = DEMO_PHONES[ctx.params.role as keyof typeof DEMO_PHONES];
       const u = ctx.s.users.find((x) => x.phone === phone);
-      if (!u) throw new Fail(404, 'not_found', 'No demo account for that.');
+      if (!u) throw new Fail(404, 'not_found', 'No built-in account for that.');
       return session(ctx, u);
     },
   ],

@@ -1,0 +1,123 @@
+/* The first screen after login is one red button. Nothing to read, nothing to miss. */
+.sos-field {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 4px;
+  min-height: 300px;
+  padding: 20px 20px 28px;
+  text-align: left;
+  color: var(--on-need);
+  background: var(--need-fill);
+  transition: background-color 0.12s;
+}
+.sos-field:active {
+  background: var(--need-press);
+}
+.sos-field svg {
+  width: 74px;
+  height: 74px;
+  margin-left: 4px;
+  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.sos-field:active svg {
+  transform: translateX(14px);
+}
+.sos-field b {
+  font-size: clamp(5.5rem, 34vw, 8.75rem);
+  font-stretch: 100%;
+  font-weight: 850;
+  letter-spacing: -0.055em;
+  line-height: 0.82;
+  margin-left: -5px;
+}
+.sos-field span {
+  margin-top: 16px;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+.sos-field:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -7px;
+}
+
+.home-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+.who > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.who-row {
+  display: grid;
+  align-content: center;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+.who-row:active {
+  transform: scale(0.98);
+}
+.who-row:has(:focus-visible) {
+  outline: 3px solid var(--move);
+  outline-offset: 2px;
+}
+.who-row b {
+  font-weight: 700;
+}
+.who-row span {
+  font-size: 0.9375rem;
+}
+
+@media (width >= 900px) {
+  .sos-field {
+    flex: 7;
+    min-height: 0;
+    padding: 32px clamp(32px, 4vw, 64px) 40px;
+  }
+  .sos-field svg {
+    width: clamp(80px, 14vh, 140px);
+    height: clamp(80px, 14vh, 140px);
+  }
+  .sos-field b {
+    font-size: min(18rem, 19vw, 38vh);
+  }
+  .sos-field span {
+    font-size: 1.75rem;
+  }
+  .home-side {
+    flex: 5;
+    min-height: 0;
+    overflow: auto;
+    padding: 28px clamp(24px, 3vw, 48px);
+  }
+  .who legend {
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-stretch: 112%;
+  }
+  .who > div {
+    grid-auto-flow: row;
+  }
+  .who-row {
+    min-height: clamp(64px, 11vh, 104px);
+    padding: 8px 24px;
+  }
+  .who-row b {
+    font-size: 1.75rem;
+    font-stretch: 112%;
+  }
+  .who-row span {
+    font-size: 1.0625rem;
+  }
+}

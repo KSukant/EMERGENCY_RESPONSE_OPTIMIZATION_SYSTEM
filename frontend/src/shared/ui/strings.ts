@@ -1,5 +1,5 @@
 export const ui = {
-  demoNote: 'Demo project. For a real emergency, call',
+  studentNote: 'Student project. For a real emergency, call',
   number: '108',
   call108: 'Call 108',
   show: 'Show',
@@ -9,6 +9,8 @@ export const ui = {
   close: 'Close',
   back: 'Back',
   logout: 'Log out',
+  portals: 'Portals',
+  home: 'EROS, the front page',
   mark: 'EROS',
   retry: 'Try again',
   loading: 'Loading',
@@ -18,6 +20,19 @@ export const ui = {
     n === 1 ? '1 update is waiting to be sent.' : `${n} updates are waiting to be sent.`,
   somethingWrong: 'Something went wrong.',
   progress: 'Progress',
+  undo: 'Undo',
+  keys: 'Keys',
+  /** the two times are never mixed: the same words on every screen */
+  toPatient: (min: number) => `${min} min to the patient`,
+  toGate: (min: number, gate: string) => `about ${min} min to ${gate}`,
+  race: {
+    bed: 'Bed',
+    doctor: 'Doctor',
+    trolley: 'Trolley',
+    gate: 'Gate',
+    done: 'ready',
+    waiting: 'not ready yet',
+  },
   patientLine: (type: string, sex: string | null, age: number | null) =>
     [type, sex === 'male' ? 'man' : sex === 'female' ? 'woman' : null, age].filter(Boolean).join(', '),
   caseType: {

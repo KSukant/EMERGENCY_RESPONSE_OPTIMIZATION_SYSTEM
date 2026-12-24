@@ -4,7 +4,9 @@ const KEY = 'eros.muted';
 
 /** Beeps and vibrates while a case is waiting for an answer. */
 export function useAlarm(ringing: boolean) {
-  const [muted, setMuted] = useState(() => localStorage.getItem(KEY) === '1');
+  const [muted, setMuted] = useState(
+    () => window.name.startsWith('eros-') || localStorage.getItem(KEY) === '1',
+  );
 
   useEffect(() => {
     if (!ringing || muted) return;

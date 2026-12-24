@@ -21,8 +21,8 @@ export function Staffing({ h }: { h: Hospital }) {
 
   return (
     <div className="grid gap-3">
-      <h2 className="mt-4 text-lg font-semibold text-soft">{t.doctors}</h2>
-      <div className="grid divide-y-[1.5px] divide-line border-y-[1.5px] border-line">
+      <h2 className="text-lg font-semibold text-soft">{t.doctors}</h2>
+      <div className="grid gap-x-7 border-y-[1.5px] border-line sm:grid-cols-2">
         {Speciality.options.map((s) => (
           <Toggle
             key={s}
@@ -31,14 +31,14 @@ export function Staffing({ h }: { h: Hospital }) {
             onChange={(onDuty) => duty.mutate({ speciality: s, onDuty }, { onError: failed })}
           />
         ))}
+        <Toggle
+          label={t.taking}
+          checked={h.accepting}
+          onChange={(on) =>
+            on ? accepting.mutate({ accepting: true }, { onError: failed }) : setStopping(true)
+          }
+        />
       </div>
-      <Toggle
-        label={t.taking}
-        checked={h.accepting}
-        onChange={(on) =>
-          on ? accepting.mutate({ accepting: true }, { onError: failed }) : setStopping(true)
-        }
-      />
       {!h.accepting && h.acceptingAgainAt && (
         <StatusStrip tone="notice">{t.stopped(clock(h.acceptingAgainAt), h.stopReason)}</StatusStrip>
       )}

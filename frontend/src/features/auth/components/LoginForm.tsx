@@ -44,7 +44,7 @@ export function LoginForm({
 
   const open = (user: User) => {
     if (user.role !== role) toast(auth.opened(auth.screen[user.role]), 6000);
-    navigate(takeReturn(user.role));
+    navigate(takeReturn(user.role), { viewTransition: true });
   };
   const submit = handleSubmit((v) =>
     login.mutate(v, {
@@ -64,7 +64,7 @@ export function LoginForm({
   const info = auth.roles[role];
 
   return (
-    <form noValidate onSubmit={submit} className="grid gap-2.5 pt-0.5 pb-3.5 pl-10.5 max-[860px]:pl-0.5">
+    <form noValidate onSubmit={submit} className="grid gap-3">
       <PhoneField
         label={auth.phone}
         id={`phone-${role}`}
@@ -78,18 +78,18 @@ export function LoginForm({
         {...register('password')}
       />
       {failure && (
-        <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold">
-          <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+        <p role="alert" className="flex items-start gap-2 text-sm font-semibold">
+          <CircleAlert size={16} className="mt-1 shrink-0" aria-hidden />
           {failure}
         </p>
       )}
-      <div className="grid grid-cols-[1fr_auto] items-start gap-2.5">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-3">
         <Button
           look="blue"
           type="submit"
           loading={login.isPending}
           disabled={wait > 0}
-          className="min-h-12.5 w-full rounded-lg"
+          className="w-full"
         >
           {auth.logIn}
         </Button>
@@ -97,15 +97,15 @@ export function LoginForm({
           <Button
             loading={demo.isPending}
             onClick={() => demo.mutate(role, { onSuccess: open })}
-            className="min-h-12.5 rounded-lg"
+            className="min-h-14"
           >
             {auth.tryDemo}
           </Button>
         )}
       </div>
       {demo.error && (
-        <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold">
-          <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+        <p role="alert" className="flex items-start gap-2 text-sm font-semibold">
+          <CircleAlert size={16} className="mt-1 shrink-0" aria-hidden />
           {demo.error.message}
         </p>
       )}
@@ -114,6 +114,7 @@ export function LoginForm({
         {role === 'patient' && (
           <Link
             to="/signup"
+            viewTransition
             className="-my-2 inline-block py-3 font-semibold text-ink underline underline-offset-2"
           >
             {auth.createAccount}

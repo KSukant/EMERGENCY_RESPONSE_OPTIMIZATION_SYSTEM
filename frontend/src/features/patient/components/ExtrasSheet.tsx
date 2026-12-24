@@ -66,7 +66,7 @@ export function ExtrasSheet({ c, open, onClose }: { c: CaseDetail; open: boolean
           error={photoError || undefined}
           onChange={pick}
         />
-        {photo && <img src={photo} alt={t.photoAlt} className="max-h-40 justify-self-start rounded-lg" />}
+        {photo && <img src={photo} alt={t.photoAlt} className="max-h-40 justify-self-start rounded-[10px]" />}
         <Button look="blue" type="submit" loading={update.isPending} error={update.error?.message}>
           {t.save}
         </Button>

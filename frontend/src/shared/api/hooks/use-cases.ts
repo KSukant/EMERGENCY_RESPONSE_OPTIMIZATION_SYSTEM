@@ -24,7 +24,10 @@ export const useLiveView = (token: string) =>
   useQuery<LiveView, ApiError>({
     queryKey: ['live', token],
     queryFn: () => api('GET', `/live/${encodeURIComponent(token)}`, LiveView),
-    refetchInterval: (q) => (['link_closed', 'not_found'].includes(q.state.error?.code ?? '') ? false : 2000),
+    refetchInterval: (q) =>
+      q.state.data?.state === 'closed' || ['link_closed', 'not_found'].includes(q.state.error?.code ?? '')
+        ? false
+        : 2000,
   });
 
 function useCaseMutation<V>(call: (v: V) => Promise<CaseDetail>) {

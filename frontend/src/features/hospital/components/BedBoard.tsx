@@ -6,6 +6,7 @@ import { cx } from '@/shared/lib/cx';
 import { ago } from '@/shared/lib/time';
 import { useNow } from '@/shared/lib/use-now';
 import { Button } from '@/shared/ui/Button';
+import { Roll } from '@/shared/ui/Roll';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusStrip } from '@/shared/ui/StatusStrip';
 import { toast } from '@/shared/ui/toast-store';
@@ -28,22 +29,22 @@ export function BedBoard({ beds, checks }: { beds: Bed[]; checks: WardCheck[] })
     set.mutate({ id: bed.id, state, confirmHeld }, { onError: (e) => toast(e.message) });
 
   return (
-    <div>
-      <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-lg font-semibold text-soft">
+    <div className="grid content-start gap-4 sm:grid-cols-2 min-[1001px]:grid-cols-1">
+      <h2 className="col-span-full flex flex-wrap items-baseline justify-between gap-x-3 text-lg font-semibold text-soft">
         {t.beds} <small className="text-sm font-normal">{t.bedsHint}</small>
       </h2>
       {Ward.options.map((ward) => {
         const mine = beds.filter((b) => b.ward === ward);
         const checked = checks.find((c) => c.ward === ward)?.confirmedAt ?? now;
         return (
-          <section key={ward} className="mt-4">
-            <h3 className="flex justify-between gap-3 text-[1.0625rem] font-semibold">
+          <section key={ward} className="min-w-0">
+            <h3 className="mb-2 flex flex-wrap items-baseline gap-x-3 font-semibold">
               {t.ward[ward]}
+              <small className="flex-1 text-sm font-normal text-soft">{t.checked(ago(checked, now))}</small>
               <span className="font-normal text-soft">
-                {t.free(mine.filter((b) => b.state === 'free').length)}
+                <Roll>{t.free(mine.filter((b) => b.state === 'free').length)}</Roll>
               </span>
             </h3>
-            <p className="mb-2 text-sm text-soft">{t.checked(ago(checked, now))}</p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2">
               {mine.map((b) => (
                 <button
@@ -54,11 +55,11 @@ export function BedBoard({ beds, checks }: { beds: Bed[]; checks: WardCheck[] })
                     b.state === 'held' ? setHeld(b) : change(b, b.state === 'free' ? 'in_use' : 'free')
                   }
                   className={cx(
-                    'relative h-14 rounded-[9px] border-2 text-[0.9375rem] font-bold transition-colors duration-300',
+                    'relative h-12 rounded-[10px] border-[1.5px] text-[0.9375rem] font-bold transition-colors duration-300',
                     look[b.state],
                   )}
                 >
-                  <i className="absolute inset-x-[22%] top-1.5 h-2.5 rounded-[3px] border-2" />
+                  <i className="absolute inset-x-[22%] top-1.5 h-2.5 rounded-none border-[1.5px]" />
                   <span className="absolute inset-x-0 bottom-1.5">{b.number}</span>
                 </button>
               ))}

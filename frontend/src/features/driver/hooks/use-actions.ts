@@ -59,6 +59,10 @@ export function withWaiting(c: CaseDetail, waiting: DriverAction[]): CaseDetail 
     .reduce((now, a) => {
       if (a.kind === 'crew-report') return { ...now, crewReport: a.report };
       if (a.kind !== 'status') return now;
+      if (a.step === 'undo') {
+        const back = { with_patient: 'to_patient', to_hospital: 'with_patient', handed_over: 'to_hospital' };
+        return { ...now, state: back[now.state as keyof typeof back] as typeof now.state };
+      }
       if (a.step === 'confirm_hospital')
         return { ...now, hospitalChange: now.hospitalChange && { ...now.hospitalChange, confirmed: true } };
       return { ...now, state: next[a.step] };

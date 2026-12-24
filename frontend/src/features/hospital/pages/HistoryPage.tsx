@@ -4,6 +4,7 @@ import { clock, day } from '@/shared/lib/time';
 import { DeskShell } from '@/shared/ui/DeskShell';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { OpenRow } from '@/shared/ui/OpenRow';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { ui } from '@/shared/ui/strings';
 import { hospital as t } from '../strings';
@@ -14,24 +15,30 @@ export default function HistoryPage() {
   const { data, error, refetch } = useArrivalHistory();
   return (
     <DeskShell
+      tone="band-ready"
       title={t.past.title}
       action={
-        <Link to="/hospital" className="inline-flex min-h-11 items-center font-semibold underline">
+        <Link to="/hospital" viewTransition className="inline-flex min-h-11 items-center font-semibold underline">
           {t.past.back}
         </Link>
       }
     >
       {error && <ErrorState message={error.message} onRetry={() => void refetch()} />}
       {!data && !error && <Skeleton lines={5} />}
-      {data?.length === 0 && <EmptyState title={t.past.none} />}
-      <ul className="m-0 w-full max-w-3xl list-none p-0">
+      {data?.length === 0 && <EmptyState title={t.past.none}>{t.past.noneNext}</EmptyState>}
+      {!!data?.length && <p className="title text-[4rem]">{t.past.count(data.length)}</p>}
+      <ul className="list-field m-0 w-full list-none">
         {data?.map((p) => (
-          <li key={p.caseId} className="border-t-[1.5px] border-line py-3">
-            <p className="font-semibold break-words">
-              {ui.patientLine(ui.caseType[p.type], p.sex, p.age)}
-              {p.arrivedAt && <span className="font-normal text-soft">, {day(p.arrivedAt)}</span>}
-            </p>
-            <dl className="m-0 mt-1 grid grid-cols-3 gap-3">
+          <OpenRow
+            key={p.caseId}
+            head={
+              <>
+                <b className="block">{ui.patientLine(ui.caseType[p.type], p.sex, p.age)}</b>
+                {p.arrivedAt && <span className="text-soft">{day(p.arrivedAt)}</span>}
+              </>
+            }
+          >
+            <dl className="m-0 grid grid-cols-3 gap-3">
               {(
                 [
                   [t.past.alert, p.alertAt],
@@ -45,7 +52,7 @@ export default function HistoryPage() {
                 </div>
               ))}
             </dl>
-          </li>
+          </OpenRow>
         ))}
       </ul>
     </DeskShell>

@@ -4,10 +4,14 @@ import type { PrepItem, RejectReason } from '@/shared/api/contract-desk';
 export const hospital = {
   title: (name: string | undefined) => name ?? 'Hospital',
   history: 'Past arrivals',
-  next: (name: string) => `Next arrival at ${name}`,
-  noOne: 'No one on the way',
-  noOneBody: 'New alerts show here first.',
+  next: 'Next arrival',
+  noOne: 'No one is coming right now',
+  noOneBody: 'A new patient shows here first.',
+  freeIn: (ward: string) => `${ward}: beds free`,
+  lastArrivals: 'Last arrivals',
   min: 'min',
+  toGate: 'to your gate',
+  about: 'about',
   here: 'Here',
   stateLine: {
     finding_ambulance: 'Finding an ambulance',
@@ -52,10 +56,13 @@ export const hospital = {
   held: (bed: string) => bed || 'Asking for a bed',
   request: {
     title: 'New patient. Can you take them?',
-    away: (min: number) => `About ${min} min away`,
+    toGate: (min: number) => `About ${min} min to your gate`,
     seconds: 'Seconds left to answer',
     left: (s: number) => `${s} seconds left`,
-    accept: 'Accept',
+    accept: (bed: string, doctor: string) => {
+      const does = [bed && `hold ${bed}`, doctor && `call ${doctor}`].filter(Boolean).join(' and ');
+      return does ? `Accept: ${does}` : 'Accept';
+    },
     decline: 'Decline',
     why: 'Why can you not take this patient?',
     reasons: { no_bed: 'No bed', no_doctor: 'No doctor', equipment: 'Equipment down' } satisfies Record<
@@ -106,7 +113,17 @@ export const hospital = {
   ],
   stop: 'Stop new patients',
   stopped: (until: string, reason: string) => `Not taking new patients until ${until}. ${reason}.`,
+  keys: [
+    ['A', 'Accept the new patient'],
+    ['D', 'Decline the new patient'],
+    ['1', 'Mark the bed on the first card'],
+    ['2', 'Mark the doctor on the first card'],
+    ['3', 'Mark the trolley on the first card'],
+    ['?', 'Show this list'],
+  ] as const,
   past: {
+    count: (n: number) => (n === 1 ? '1 arrival' : `${n} arrivals`),
+    noneNext: 'A patient you receive appears here with the alert, ready and arrival times.',
     title: 'Past arrivals',
     back: 'Back to the arrival board',
     none: 'No arrivals yet',

@@ -3,9 +3,9 @@ import { cx } from '@/shared/lib/cx';
 import { Spinner } from './Spinner';
 
 const looks = {
-  blue: 'bg-move border-move text-on hover:brightness-90',
+  blue: 'min-h-16! min-[900px]:min-h-14! bg-move border-move text-on hover:brightness-90',
   outline: 'bg-transparent border-field text-ink hover:bg-wash',
-  ink: 'bg-ink border-ink text-page hover:opacity-90',
+  ink: 'min-h-16! min-[900px]:min-h-14! bg-ink border-ink text-page hover:opacity-90',
   plain: 'bg-transparent border-transparent text-ink underline underline-offset-4 hover:bg-wash',
 };
 

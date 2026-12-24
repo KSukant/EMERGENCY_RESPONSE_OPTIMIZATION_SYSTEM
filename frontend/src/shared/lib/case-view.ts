@@ -53,7 +53,7 @@ type MapInput = Pick<Case, 'state' | 'position' | 'legToPatient' | 'legToHospita
     heading: number;
     source?: 'sim' | 'gps';
   } | null;
-  hospital: { id: string; position: Position } | null;
+  hospital: { id: string; position: Position; name?: string } | null;
   driverOffline?: boolean;
 };
 
@@ -87,9 +87,9 @@ export function caseMap(c: MapInput): { scene: Partial<MapScene>; camera: Camera
       pin: toward || waiting ? c.position : null,
       hospitals:
         c.hospital && !stopped
-          ? [{ id: c.hospital.id, position: c.hospital.position, fill: prepShare(c.prep) }]
+          ? [{ id: c.hospital.id, position: c.hospital.position, name: c.hospital.name, fill: prepShare(c.prep) }]
           : [],
     },
-    camera: { fit: fit.length ? fit : [c.position], zoom: 13, anchorY: 0.54 },
+    camera: { fit: fit.length ? fit : [c.position], zoom: 13, pad: { top: 92, bottom: 44 } },
   };
 }

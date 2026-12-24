@@ -56,7 +56,21 @@ function useSigningIn<V>(call: (v: V) => Promise<Session>) {
 
 export const useLogin = () =>
   useSigningIn((v: { phone: string; password: string }) => api('POST', '/auth/login', Session, v));
-export const useDemoLogin = () => useSigningIn((role: Role) => api('POST', `/auth/demo/${role}`, Session));
+
+const leaveServer = () => api('POST', '/auth/leave', Ok).catch(() => {});
+
+/** Signs in with the built-in account of a role, handing back the role this tab had. */
+export const useDemoLogin = () =>
+  useSigningIn(async (role: Role) => {
+    if (useSession.getState().user) await leaveServer();
+    return api('POST', `/auth/demo/${role}`, Session);
+  });
+
+/** Open portals: the tab is back on the front page. Running cases carry on. */
+export function leavePortal() {
+  signedOut();
+  void leaveServer();
+}
 export const useVerify = () =>
   useSigningIn((v: { phone: string; code: string }) => api('POST', '/auth/verify', Session, v));
 

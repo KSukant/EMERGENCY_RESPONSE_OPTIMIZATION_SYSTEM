@@ -1,0 +1,185 @@
+/* Two tracks, one gate. Only transform and opacity move. */
+.race {
+  overflow-x: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 16px 12px;
+}
+.race-row {
+  grid-column: 1;
+  display: grid;
+  gap: 8px;
+}
+.race-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.race-head b {
+  font-weight: 650;
+}
+.race-head span {
+  color: var(--soft);
+  text-align: right;
+}
+.race-road {
+  position: relative;
+  height: 22px;
+  margin-right: 20px;
+}
+.race-road::before,
+.race-done {
+  content: '';
+  position: absolute;
+  inset: 7px -32px 7px 0;
+  border-radius: 0;
+  background: var(--line);
+}
+.race-done {
+  right: 0;
+  background: var(--move);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+.race-van {
+  position: absolute;
+  inset: 0;
+  transition: transform 1s linear;
+}
+.race-van svg {
+  position: absolute;
+  left: -20px;
+  top: 0;
+  overflow: visible;
+}
+.race-road {
+  margin-left: 20px;
+}
+.race-road::before,
+.race-done {
+  left: -20px;
+}
+.van-edge {
+  fill: var(--page);
+}
+.van-body {
+  fill: var(--move);
+}
+.van-glass {
+  fill: var(--map-van-glass);
+}
+.van-cross {
+  stroke: var(--on);
+  stroke-width: 3.4;
+}
+.race-patient {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  border: 3px solid var(--page);
+  background: var(--need);
+  transition:
+    transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.3s;
+}
+.race-patient.is-in {
+  transform: scale(0.2);
+  opacity: 0;
+}
+.race-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.race-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.race-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--field);
+  border-radius: 50%;
+  color: var(--on);
+}
+.race-steps .is-next {
+  color: var(--ink);
+  font-weight: 600;
+}
+.race-steps .is-next .race-dot {
+  border-color: var(--ready);
+  animation: race-wait 1.6s ease-in-out infinite;
+}
+.race-steps .is-done {
+  color: var(--ink);
+}
+.race-steps .is-done .race-dot {
+  border-color: var(--ready);
+  background: var(--ready);
+  animation: race-pop 0.42s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.race-gate {
+  grid-area: 1 / 2 / 3 / 3;
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  overflow: hidden;
+  border: 1.5px solid var(--field);
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  transition:
+    border-color 0.3s,
+    color 0.3s 0.2s;
+}
+.race-gate b {
+  font-size: 1.75rem;
+  font-stretch: 115%;
+  font-weight: 800;
+}
+.race-gate i {
+  position: absolute;
+  inset: -2px;
+  background: var(--ready);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.race-gate :is(span, b) {
+  position: relative;
+}
+.race[data-ready] .race-gate {
+  border-color: var(--ready);
+  color: var(--on);
+}
+.race[data-ready] .race-gate i {
+  transform: scaleY(1);
+}
+@keyframes race-wait {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ready) 22%, transparent);
+  }
+}
+@keyframes race-pop {
+  40% {
+    transform: scale(1.22);
+  }
+}

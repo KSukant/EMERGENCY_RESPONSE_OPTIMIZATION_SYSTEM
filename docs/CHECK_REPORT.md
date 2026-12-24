@@ -75,3 +75,57 @@ Edge (headless), demo mode. Dev server, then a production build with `vite previ
 
 ## Not checked
 Real phones, Safari, Firefox, real GPS, sound, vibration, screen reader, 200% zoom, a long-hidden engine tab, a full side by side of every desk screen with the design. About 22 screens were viewed.
+
+# Check of PART 3 (23 Dec 2026)
+
+One scripted run in Edge (headless, `.check/p3.cjs`) against the production build in demo mode. Numbers and errors only, no pictures.
+
+| Check | Result | What was wrong |
+| --- | --- | --- |
+| /demo reaches "At the gate" (61 s) and closes (67 s), no console error | pass | |
+| Patient home, SOS and live case fit 390x844; SOS fits 360x640 | fixed | The guest's live case was 182 px too tall: the phone form is now in a sheet |
+| No sideways scroll at 360, 390, 820, 1280, 1440 | pass | |
+| Guest SOS from the login page in 2 taps | pass | |
+| Keys in hospital (A, D, 1, 2, 3, ?) and control (/, arrows, Enter, Esc, ?) | pass | |
+| axe-core, serious and critical, on the screens visited | pass | |
+| Hospital page height equals the window at 1440x900, before and after accepting | fixed | 1 px too tall from the tap area of "108" |
+| Console errors and failed requests | pass | |
+| Type check, lint, build, 12 tests | pass | |
+
+Compressed script: main 143.3 kB, hospital 4.8 kB, control 8.5 kB.
+
+## Open
+1. A second request arriving while a patient is already on the way was not measured; the hospital's left column may then scroll.
+2. The city-scene bundle is still large (593 kB before compression).
+
+## Not checked
+How anything looks (no pictures were taken), including the map changes (centring at 1024x768, hidden labels, the cross on the hospital mark), movement, night colours, landscape driver screen, undo toast, tab title and icon on hospital and control. Also real phones, Safari, Firefox, real GPS, sound, vibration, screen reader, 200% zoom, a long-hidden engine tab.
+
+# Check of PART 4 (24 Dec 2026)
+
+Edge (headless, `.check/p4.cjs` and `.check/a4.cjs`) against the production build. Numbers and errors only, no pictures. Sizes: 1536x730, 1440x900, 1366x650, 820x1180, 390x844.
+
+| Check | Result | What was wrong |
+| --- | --- | --- |
+| Each door opens its portal in one click; 9 typed addresses | pass | |
+| No password field on any page | fixed | The admin's new account form had one |
+| A case from the patient portal reaches "closed" (36 s) | pass | |
+| Driver: new case, accept, drive | fixed | The new case map covered the whole window, so Accept could not be clicked |
+| No sideways scroll; named pages do not scroll at the laptop sizes; main button in view | pass | |
+| Second request while a patient is on the way, 1440x900 | pass | |
+| Under 45% empty points at 1440x900 | fixed | Not found, profile, past arrivals, trips and the admin lists were too empty |
+| No cut or overlapping text | pass | Animations are finished before each reading |
+| "demo" in visible text | pass | |
+| axe-core serious and critical (contrast included), 12 pages | pass | |
+| Touch targets of 44 px, 12 pages | fixed | "Keys" was 35 px wide |
+| Door hover colour and door movement | pass | |
+| Console errors and failed requests | pass | One icon request was cancelled by the next page load |
+| Type check, lint, build, 13 tests | pass | |
+
+## Open
+1. A closed driver or hospital tab still counts as present for up to 75 seconds; an offer made then waits its 30 seconds and moves on.
+2. A typed portal address takes about 3.5 seconds to show its data.
+3. The pictures in the README are from before this layout.
+
+## Not checked
+How anything looks (no pictures were taken), including the map changes, the door movement, night colours and the landscape driver screen. Also the login mode (`VITE_LOGIN=on`) in a browser, real phones, Safari, Firefox, real GPS, sound, vibration, screen reader, 200% zoom, a long-hidden engine tab.

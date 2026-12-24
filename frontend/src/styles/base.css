@@ -1,9 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/standard.css';
 @import './tokens.css';
+@import '../shared/ui/race.css' layer(components);
+@import './motion.css';
 
 @theme inline {
   --color-*: initial;
+  /* nothing on screen is smaller than 15 px */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
   --color-page: var(--page);
   --color-wash: var(--wash);
   --color-ink: var(--ink);
@@ -11,6 +16,7 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-need: var(--need);
+  --color-need-fill: var(--need-fill);
   --color-need-press: var(--need-press);
   --color-move: var(--move);
   --color-ready: var(--ready);
@@ -49,6 +55,11 @@
   button:disabled {
     cursor: not-allowed;
   }
+  /* every press answers at once */
+  button:enabled:active,
+  a:active {
+    filter: brightness(0.92);
+  }
   h1,
   h2,
   h3 {
@@ -58,7 +69,7 @@
   :focus-visible {
     outline: 3px solid var(--move);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 10px;
   }
 }
 
@@ -71,6 +82,118 @@
   }
   .wide {
     font-stretch: 108%;
+  }
+  /* a flat coloured field: everything inside is white on the colour */
+  .band {
+    --ink: var(--band-ink);
+    --soft: var(--band-soft);
+    --line: var(--band-line);
+    --field: var(--band-line);
+    --wash: var(--band-wash);
+    --move: var(--band-ink);
+    color: var(--band-ink);
+    background: var(--page);
+  }
+  .band-move {
+    --page: var(--band-move);
+  }
+  .band-ready {
+    --page: var(--band-ready);
+  }
+  .band-navy {
+    --page: var(--band-navy);
+  }
+  /* three equal actions in a row: icon above a short word */
+  .action {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 64px;
+    padding: 8px 4px;
+    border: 1.5px solid var(--field);
+    border-radius: 10px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    transition: transform 0.12s;
+  }
+  .action:active {
+    transform: scale(0.97);
+  }
+  .link {
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  /* panels and columns scroll; their parts are never squeezed into each other */
+  .duty-panel > *,
+  .split-panel > *:not(section),
+  .keep-height > * {
+    flex: none;
+  }
+  /* a list sits on one flat field that reaches down the window, however short the list is */
+  .list-field {
+    border-radius: 14px;
+    background: var(--wash);
+    padding: 16px 20px;
+  }
+  @media (width >= 900px) {
+    .list-field {
+      min-height: calc(100dvh - 19rem);
+      padding: 24px 32px;
+    }
+  }
+  /* larger rows on the admin page */
+  .admin-rows li > button {
+    min-height: 80px;
+    font-size: 1.125rem;
+  }
+  /* a phone lying flat in its holder: map left, panel right */
+  @media (height < 500px) and (orientation: landscape) {
+    .land {
+      max-width: none;
+      height: 100dvh;
+      min-height: 0;
+    }
+    .land footer {
+      display: none;
+    }
+    .land-split {
+      flex-direction: row;
+    }
+    .land-panel {
+      flex: none;
+      width: min(380px, 50%);
+      align-content: start;
+      overflow: auto;
+      border-left: 1.5px solid var(--line);
+    }
+  }
+  /* the panel beside the map on a wide screen */
+  @media (width >= 900px) {
+    .duty-panel {
+      flex: none;
+      width: 440px;
+      overflow: auto;
+      border-left: 1.5px solid var(--line);
+    }
+    .split-panel {
+      flex: none;
+      width: 480px;
+      align-content: start;
+      padding-top: 28px;
+      overflow: auto;
+      border-left: 1.5px solid var(--line);
+    }
+    /* the main actions stay in sight when a short window makes the panel scroll */
+    .keep-low {
+      position: sticky;
+      bottom: 0;
+      margin-top: auto;
+      padding-block: 8px;
+      background: var(--page);
+    }
   }
   .big {
     font-stretch: 118%;
@@ -92,12 +215,5 @@
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
   }
 }

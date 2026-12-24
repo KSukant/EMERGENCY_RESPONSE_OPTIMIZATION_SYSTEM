@@ -4,6 +4,7 @@ import { devRoutes } from './dev';
 import { controlRoutes } from './control';
 import { driverRoutes } from './driver';
 import { hospitalRoutes } from './hospital';
+import { cityRoutes } from './city';
 
 export const routes = [
   ...authRoutes,
@@ -12,5 +13,6 @@ export const routes = [
   // before the case routes: the staff list paths are more exact
   ...hospitalRoutes,
   ...controlRoutes,
+  ...cityRoutes,
   ...(import.meta.env.DEV ? devRoutes : []),
 ];

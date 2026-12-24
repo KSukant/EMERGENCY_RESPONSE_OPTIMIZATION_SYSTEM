@@ -1,5 +1,6 @@
 /* The only file with raw colours. */
-:root {
+:root,
+.band dialog {
   color-scheme: light;
   --page: #ffffff;
   --wash: #f1f3f4;
@@ -9,6 +10,8 @@
   --field: #7d8995;
   --need: #d7263d;
   --need-press: #bd1c32;
+  /* filled red behind white words, the same by night: the lighter night red is for dots and lines */
+  --need-fill: #d7263d;
   --move: #1f5be0;
   --ready: #0b7a53;
   --readybg: #e2f3ec;
@@ -25,25 +28,45 @@
   --turn-bg: #10161d;
   --turn-ink: #ffffff;
 
-  --map-day-road: #d3d9de;
+  /* flat fields for the front page doors and the portal top bars, the same by day and night */
+  --band-need: #d7263d;
+  --band-move: #1f5be0;
+  --band-ready: #0b7a53;
+  --band-navy: #16294a;
+  --band-ink: #ffffff;
+  --band-soft: rgb(255 255 255 / 0.88);
+  --band-line: rgb(255 255 255 / 0.6);
+  --band-wash: rgb(255 255 255 / 0.14);
+
+  --map-day-road: #cfd5db;
   --map-day-pad: #eef0f2;
   --map-day-roof: #ffffff;
-  --map-day-shade: rgb(40 58 78 / 0.16);
-  --map-day-water: #b9cbd9;
-  --map-day-sand: #e6e9ea;
-  --map-day-tree: #d5deda;
+  --map-day-water: #a8c8e4;
+  --map-day-sand: #e3e6e6;
+  --map-day-tree: #a9cfb1;
+  --map-day-name: #46525f;
+  --map-day-road-edge: #a9b3bd;
+  --map-day-lane: #ffffff;
+  --map-day-side: #c3ccd4;
+  --map-day-bank: #7fa9cd;
+  --map-day-park: #cde4d0;
   --map-day-move: #1f5be0;
   --map-day-need: #d7263d;
   --map-day-ready: #0b7a53;
   --map-day-edge: #ffffff;
   --map-day-hosp: #e6eeea;
-  --map-night-road: #1c2c42;
-  --map-night-pad: #101c2c;
-  --map-night-roof: #21334d;
-  --map-night-shade: rgb(0 0 0 / 0.28);
-  --map-night-water: #0c2744;
-  --map-night-sand: #142235;
-  --map-night-tree: #1b3040;
+  --map-night-road: #2b3f5c;
+  --map-night-pad: #0f1a29;
+  --map-night-roof: #22354f;
+  --map-night-water: #0b3560;
+  --map-night-sand: #16263a;
+  --map-night-tree: #1f5a41;
+  --map-night-name: #aebdd0;
+  --map-night-road-edge: #060d17;
+  --map-night-lane: #7d93b0;
+  --map-night-side: #0a1220;
+  --map-night-bank: #2a6398;
+  --map-night-park: #12382a;
   --map-night-move: #7ba6ff;
   --map-night-need: #ff5a6a;
   --map-night-ready: #46d39a;
@@ -55,53 +78,10 @@
   --map-van-lamp: #a9c4ff;
   --map-van-label: #1f5be0;
 
-  --scene-day-page: #ffffff;
-  --scene-day-sky: #ffffff;
-  --scene-day-low: #c3ccd6;
-  --scene-day-sun: #fff6ea;
-  --scene-day-road: #d3d8dd;
-  --scene-day-water: #bccbd8;
-  --scene-day-route: #1f5be0;
-  --scene-day-cross: #0b7a53;
-  --scene-day-need: #d7263d;
-  --scene-night-page: #0b1420;
-  --scene-night-sky: #3c5a86;
-  --scene-night-low: #101a2a;
-  --scene-night-sun: #8fb0ff;
-  --scene-night-road: #7d8896;
-  --scene-night-water: #4d6b8f;
-  --scene-night-route: #6ea0ff;
-  --scene-night-cross: #46d39a;
-  --scene-night-need: #ff5a6a;
-  --scene-white: #ffffff;
-  --scene-block: #f4f5f6;
-  --scene-sand: #e9ebec;
-  --scene-slab: #f1f3f4;
-  --scene-tank: #aab3bc;
-  --scene-tree: #dfe5e2;
-  --scene-trunk: #c2c8cb;
-  --scene-stem: #5b6672;
-  --scene-car: #8c98a4;
-  --scene-car-lamp: #ffe7bd;
-  --scene-amb: #1f5be0;
-  --scene-amb-glass: #17212c;
-  --scene-amb-tyre: #1b2128;
-  --scene-amb-lamp: #8fb4ff;
-  --scene-blink-on: #dbe7ff;
-  --scene-blink-off: #2b56b5;
-  --scene-beam: #4f86ff;
-  --scene-crew: #7ba6ff;
-  --scene-crew-glow: #5b8cff;
-  --scene-fill: #1d8e63;
-  --scene-fill-glow: #19956f;
-  --scene-window: #ffe0ae;
-  --scene-glow-0: rgb(255 236 200 / 1);
-  --scene-glow-1: rgb(255 214 150 / 0.75);
-  --scene-glow-2: rgb(255 190 110 / 0.16);
-  --scene-glow-3: rgb(255 180 90 / 0);
 }
 
-.night {
+.night,
+.night .band dialog {
   color-scheme: dark;
   --page: #0b1420;
   --wash: #132033;

@@ -3,7 +3,10 @@ import { toPoint, toPosition, type Point } from '@/shared/lib/city-plan';
 import { along, legProgress, pathOf } from '@/shared/lib/path';
 import type { Camera, CityMap, MapAmbulance, MapScene } from './city-map';
 import { drawCity, readPalette, type Palette, type View } from './draw-city';
-import { drawArc, drawFlag, drawHospital, drawPin, drawVan } from './draw-marks';
+import { drawNames } from './draw-names';
+import { createRoad } from './draw-road';
+import { drawLabels } from './draw-labels';
+import { drawArc, drawHospital, drawLine, drawPin, drawVan } from './draw-marks';
 
 const GLIDE_MS = 1000;
 type Drawn = { point: Point; heading: number };
@@ -21,10 +24,14 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
   let palette: Palette | null = null;
   let view: View | null = null;
   let tap: ((p: Position) => void) | null = null;
+  let moved: ((centre: Position, done: boolean) => void) | null = null;
+  /** pinch or wheel, on top of the zoom the screen asked for */
+  let zoomBy = 1;
   let frame = 0;
   let last = 0;
   let onScreen = true;
   const tracks = new Map<string, Track>();
+  const road = createRoad();
   const fills = new Map<string, number>();
 
   function place(a: MapAmbulance, now: number): Drawn {
@@ -37,7 +44,12 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
     let t = tracks.get(a.id);
     if (!t) tracks.set(a.id, (t = { ...target, from: target, to: target, since: now }));
     if (a.leg || calm.matches) {
-      t.point = target.point;
+      // a new road may start a little off the old one: catch up instead of jumping
+      const [dx, dz] = [target.point[0] - t.point[0], target.point[1] - t.point[1]];
+      t.point =
+        calm.matches || Math.hypot(dx, dz) < 1.2
+          ? target.point
+          : [t.point[0] + dx * 0.12, t.point[1] + dz * 0.12];
       t.heading += turn(t.heading, target.heading) * (calm.matches ? 1 : 0.15);
       t.from = t.to = target;
     } else {
@@ -74,17 +86,20 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       const zs = pts.map((p) => p[1]);
       x = (Math.min(...xs) + Math.max(...xs)) / 2;
       z = (Math.min(...zs) + Math.max(...zs)) / 2;
-      const spanX = Math.max(...xs) - Math.min(...xs) + 10;
-      const spanZ = Math.max(...zs) - Math.min(...zs) + 10;
-      s = Math.max(2.5, Math.min(camera.zoom ?? 14, w / spanX, h / spanZ));
+      const spanX = Math.max(1, Math.max(...xs) - Math.min(...xs));
+      const spanZ = Math.max(1, Math.max(...zs) - Math.min(...zs));
+      const { top, bottom } = camera.pad ?? { top: 40, bottom: 40 };
+      s = Math.max(2.5, Math.min(camera.zoom ?? 14, (w - 88) / spanX, (h - top - bottom) / spanZ));
+      return { x, z, rot, s: s * zoomBy, ax: inset.left + w / 2, ay: top + (h - top - bottom) / 2 };
     }
-    return { x, z, rot, s, ax: inset.left + w / 2, ay: h * anchorY };
+    return { x, z, rot, s: s * zoomBy, ax: inset.left + w / 2, ay: h * anchorY };
   }
 
   /** Ease the camera so changes of target do not jump. */
   function ease(next: View, dt: number): View {
     if (!view || calm.matches) return next;
-    const f = 1 - Math.exp(-dt * 4);
+    // about 600 ms to arrive, slowing into place
+    const f = 1 - Math.exp(-dt * 6.5);
     const mix = (a: number, b: number) => a + (b - a) * f;
     const dr = Math.atan2(Math.sin(next.rot - view.rot), Math.cos(next.rot - view.rot));
     return {
@@ -92,8 +107,8 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       z: mix(view.z, next.z),
       rot: view.rot + dr * f,
       s: mix(view.s, next.s),
-      ax: next.ax,
-      ay: next.ay,
+      ax: mix(view.ax, next.ax),
+      ay: mix(view.ay, next.ay),
     };
   }
 
@@ -120,26 +135,22 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
     const v = (view = ease(aim(w, h, drawn), Math.min(0.05, (now - last) / 1000)));
     last = now;
     drawCity(k, w, h, v, c);
+    if (w >= 200) drawNames(k, w, h, v, c.name);
     const small = w < 200;
 
-    if (scene.route) {
-      const path = pathOf(scene.route.points);
-      const from = legProgress(scene.route, Date.now()) * path.total;
-      const start = along(path, from);
-      k.strokeStyle = c.move;
-      k.lineWidth = camera.headingUp ? 13 : 7;
-      k.lineJoin = k.lineCap = 'round';
-      k.beginPath();
-      k.moveTo(...screen(v, start.point));
-      for (const p of path.points.slice(start.next)) k.lineTo(...screen(v, p));
-      k.stroke();
-    }
+    for (const line of scene.roads ?? []) drawLine(k, line.map((p) => screen(v, toPoint(p))), c.move, 7);
+    road(
+      k,
+      scene.route,
+      (p) => screen(v, p),
+      { colour: c.move, width: camera.headingUp ? 13 : 7, calm: calm.matches },
+      now,
+    );
     for (const hos of scene.hospitals) {
       const shown = fills.get(hos.id) ?? hos.fill;
       const fill = calm.matches ? hos.fill : shown + (hos.fill - shown) * 0.08;
       fills.set(hos.id, fill);
-      const size = small || camera.compact ? 24 : camera.headingUp ? 54 : 34;
-      drawHospital(k, c, ...screen(v, toPoint(hos.position)), fill, size);
+      drawHospital(k, c, ...screen(v, toPoint(hos.position)), fill, hospitalSize(small));
     }
     const phase = calm.matches ? 0.25 : (now / 1800) % 1;
     for (const line of scene.lines ?? []) {
@@ -149,7 +160,7 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
     for (const a of scene.ambulances) {
       const t = drawn.get(a.id)!;
       const [X, Y] = screen(v, t.point);
-      const length = camera.compact ? 30 : camera.headingUp ? 62 : camera.follow || camera.fit ? 46 : 30;
+      const length = camera.compact ? 38 : camera.headingUp ? 78 : camera.follow || camera.fit ? 58 : 38;
       drawVan(
         k,
         c,
@@ -161,19 +172,15 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
         !calm.matches && Math.sin(now / 160) > 0,
       );
     }
-    for (const l of scene.labels) {
-      const [X, Y] = screen(v, toPoint(l.position));
-      const bg = l.tone === 'ready' ? c.ready : l.tone === 'busy' ? c.pad : c.vanGlass;
-      drawFlag(
-        k,
-        X + 18,
-        Y - 16,
-        l.text,
-        bg,
-        l.tone === 'ready' ? c.edge : l.tone === 'busy' ? c.ready : c.vanWhite,
-      );
-    }
+    drawLabels(k, c, scene, (p) => screen(v, toPoint(p)), {
+      size: hospitalSize(small),
+      vans: [...drawn.values()].map((t) => screen(v, t.point)),
+      width: w,
+      height: h,
+    });
   }
+
+  const hospitalSize = (small: boolean) => (small || camera.compact ? 26 : camera.headingUp ? 54 : 36);
 
   const running = () => onScreen && !document.hidden;
   const loop = (now: number) => {
@@ -202,8 +209,54 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
   document.addEventListener('visibilitychange', wake);
   void document.fonts?.ready.then(redraw);
 
+  const fingers = new Map<number, Point>();
+  let travelled = 0;
+  const zoom = (by: number) => {
+    zoomBy = Math.min(2.2, Math.max(0.5, zoomBy * by));
+    redraw();
+  };
+  const down = (e: PointerEvent) => {
+    if (!moved) return;
+    if (!fingers.size) travelled = 0;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    canvas.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    const from = fingers.get(e.pointerId);
+    if (!from || !moved || !view) return;
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    const to: Point = [e.clientX, e.clientY];
+    fingers.set(e.pointerId, to);
+    travelled += Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (other) {
+      const gap = (p: Point) => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]));
+      return zoom(gap(to) / gap(from));
+    }
+    if (travelled < 5) return;
+    // The point under the finger stays under the finger, so there is no easing here.
+    view = { ...view, x: view.x - (to[0] - from[0]) / view.s, z: view.z - (to[1] - from[1]) / view.s };
+    const centre = toPosition([view.x, view.z]);
+    camera = { ...camera, center: centre };
+    moved(centre, false);
+    redraw();
+  };
+  const up = (e: PointerEvent) => {
+    if (!fingers.delete(e.pointerId) || fingers.size || !moved || !view || travelled < 5) return;
+    moved(toPosition([view.x, view.z]), true);
+  };
+  const wheel = (e: WheelEvent) => {
+    if (!moved) return;
+    e.preventDefault();
+    zoom(Math.exp(-e.deltaY / 500));
+  };
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', wheel, { passive: false });
+
   const click = (e: MouseEvent) => {
-    if (!tap || !view) return;
+    if (!tap || !view || travelled >= 5) return;
     const box = canvas.getBoundingClientRect();
     const scale = box.width / canvas.clientWidth || 1;
     const dx = ((e.clientX - box.left) / scale - view.ax) / view.s;
@@ -221,11 +274,16 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       redraw();
     },
     setCamera(next) {
+      if (fingers.size) return; // the finger decides until it lifts
       camera = next;
       redraw();
     },
     onTap(listener) {
       tap = listener;
+    },
+    onMove(listener) {
+      moved = listener;
+      canvas.style.touchAction = listener ? 'none' : '';
     },
     destroy() {
       cancelAnimationFrame(frame);
@@ -234,6 +292,11 @@ export function createCanvasMap(canvas: HTMLCanvasElement): CityMap {
       seen.disconnect();
       document.removeEventListener('visibilitychange', wake);
       canvas.removeEventListener('click', click);
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('wheel', wheel);
       frame = -1;
     },
   };

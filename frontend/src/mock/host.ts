@@ -5,6 +5,7 @@ import { isOpen } from './engine/core';
 import { tick } from './engine/tick';
 import { STATE_VERSION, type DemoState } from './engine/types';
 import { routes } from './handlers';
+import { detailView } from './handlers/views';
 import { handle, type DemoRequest, type DemoResponse } from './handlers/router';
 import { seed } from './seed/seed';
 
@@ -19,7 +20,10 @@ export async function createHost(speed: number, emit: (e: LiveEvent) => void, no
   const save = () => db.put('state', state, 'demo');
 
   const announce = () => {
-    for (const c of state.cases.filter(isOpen)) emit({ type: 'case.updated', caseId: c.id });
+    const t = now();
+    // a case that has just ended is told once more, so its screens show the end at once
+    const news = state.cases.filter((c) => isOpen(c) || t - (c.times.closed ?? c.times.cancelled ?? 0) < 5000);
+    for (const c of news) emit({ type: 'case.updated', caseId: c.id, case: detailView(state, c, t) });
     emit({ type: 'hospital.updated' });
   };
 

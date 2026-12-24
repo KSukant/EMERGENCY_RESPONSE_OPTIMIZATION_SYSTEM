@@ -1,7 +1,10 @@
+import { ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import type { ControlBoard } from '@/shared/api/contract-desk';
 import { useAlertDone } from '@/shared/api/hooks/use-control';
 import { useCase } from '@/shared/api/hooks/use-cases';
-import { Button } from '@/shared/ui/Button';
+import { cx } from '@/shared/lib/cx';
+import { useFlip } from '@/shared/lib/use-flip';
 import { ui } from '@/shared/ui/strings';
 import { toast } from '@/shared/ui/toast-store';
 import { control as t } from '../strings';
@@ -25,56 +28,78 @@ function AlertCard({ alert, board, onOpen }: Props & { alert: ControlBoard['aler
     : (board.hospitals.find((h) => h.id === alert.hospitalId)?.name ?? '');
   const chooses = alert.kind === 'all_declined' || alert.kind === 'doctor_off';
   const calls = ['no_ambulance', 'guest_unverified', 'second_warning', 'wrong_place'].includes(alert.kind);
+  const solve =
+    alert.kind === 'driver_offline' && driver
+      ? { href: `tel:${driver}`, label: t.callDriver }
+      : calls && caller
+        ? { href: `tel:${caller}`, label: t.callCaller }
+        : null;
+  const finish = () => done.mutate(alert.id, { onError: (e) => toast(e.message) });
   return (
-    <li className="grid gap-1.5 border-t-[1.5px] border-line py-2.5">
+    <li data-flip={alert.id} className="grid gap-1 border-t-[1.5px] border-line py-2">
       <b className="leading-tight break-words">{t.alert[alert.kind]}</b>
       <span className="text-sm break-words text-soft">{who}</span>
       <span className="text-sm font-semibold">{alert.nextAction}</span>
-      <div className="flex flex-wrap gap-2">
-        {alert.kind === 'driver_offline' && driver && (
-          <a className={link} href={`tel:${driver}`}>
-            {t.callDriver}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {solve ? (
+          <a className={link} href={solve.href}>
+            {solve.label}
           </a>
-        )}
-        {calls && caller && (
-          <a className={link} href={`tel:${caller}`}>
-            {t.callCaller}
-          </a>
-        )}
-        {c && (
+        ) : (
           <button
             type="button"
             className={link}
-            onClick={() => onOpen(c.id, chooses ? 'hospital' : undefined)}
+            onClick={c ? () => onOpen(c.id, chooses ? 'hospital' : undefined) : finish}
           >
-            {chooses ? t.chooseHospital : t.openCase}
+            {!c ? t.done : chooses ? t.chooseHospital : t.openCase}
           </button>
         )}
-        <Button
-          look="plain"
-          className="min-h-11!"
-          aria-label={t.doneFor(t.alert[alert.kind])}
-          onClick={() => done.mutate(alert.id, { onError: (e) => toast(e.message) })}
-        >
-          {t.done}
-        </Button>
+        {(solve || c) && (
+          <button
+            type="button"
+            className="min-h-11 text-sm underline"
+            aria-label={t.doneFor(t.alert[alert.kind])}
+            onClick={finish}
+          >
+            {t.done}
+          </button>
+        )}
       </div>
     </li>
   );
 }
 
+/** One line with a count; the alerts themselves open below it. */
 export function Alerts({ board, onOpen }: Props) {
-  if (!board.alerts.length) return null;
+  const [open, setOpen] = useState(false);
+  const list = useFlip<HTMLUListElement>(board.alerts.map((a) => a.id).join());
+  const count = board.alerts.length;
+  if (!count) return null;
   return (
-    <section aria-label={t.alerts} className="mb-3 max-h-[45%] shrink-0 overflow-auto" tabIndex={0}>
-      <h2 className="flex justify-between font-semibold">
-        {t.alerts} <span className="font-normal text-soft">{board.alerts.length}</span>
-      </h2>
-      <ul className="m-0 list-none p-0">
-        {board.alerts.map((alert) => (
-          <AlertCard key={alert.id} alert={alert} board={board} onOpen={onOpen} />
-        ))}
-      </ul>
+    <section>
+      <button
+        key={count}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="arrive flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] border-[1.5px] border-need px-3 font-bold"
+      >
+        {t.alerts(count)}
+        <ChevronRight
+          size={20}
+          className={cx('transition-transform duration-200', open && 'rotate-90')}
+          aria-hidden
+        />
+      </button>
+      <div className="fold" data-open={open || undefined}>
+        <div>
+          <ul ref={list} className="m-0 list-none p-0">
+            {board.alerts.map((alert) => (
+              <AlertCard key={alert.id} alert={alert} board={board} onOpen={onOpen} />
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }

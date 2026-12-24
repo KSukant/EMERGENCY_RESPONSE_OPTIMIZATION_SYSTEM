@@ -13,6 +13,7 @@ import { Call108 } from '@/shared/ui/Call108';
 import { PageShell } from '@/shared/ui/PageShell';
 import { PlacePicker } from '../components/PlacePicker';
 import { TypeChoice } from '../components/TypeChoice';
+import '../sos.css';
 import { useSend } from '../hooks/use-send';
 import { sos } from '../strings';
 
@@ -41,7 +42,7 @@ export default function SosPage() {
       <PageShell back={back} title={sos.staffTitle}>
         <p>{sos.staffBody}</p>
         <Call108 />
-        <Link to={back} className="inline-flex min-h-11 items-center underline">
+        <Link to={back} viewTransition className="inline-flex min-h-11 items-center underline">
           {sos.home}
         </Link>
       </PageShell>
@@ -53,7 +54,7 @@ export default function SosPage() {
       <PageShell back={back} title={sos.lockedTitle}>
         <Call108 />
         <p>{sos.lockedBody(`${clock(lockedUntil)}, ${day(lockedUntil)}`)}</p>
-        <Link to="/patient/profile" className="inline-flex min-h-11 items-center font-semibold underline">
+        <Link to="/patient/profile" viewTransition className="inline-flex min-h-11 items-center font-semibold underline">
           {sos.appeal}
         </Link>
       </PageShell>
@@ -61,27 +62,12 @@ export default function SosPage() {
   }
 
   return (
-    <PageShell back={back} title={online ? sos.title : sos.offlineTitle}>
-      {!online && (
-        <>
-          <Call108 />
-          <p>{sos.offlineBody}</p>
-        </>
-      )}
-      {send.held && (
-        <div role="status" className="grid gap-3 rounded-[10px] border-[1.5px] border-ink p-4">
-          <p className="font-semibold">{online ? sos.confirmHeld : sos.held}</p>
-          {online && (
-            <>
-              <Button look="blue" loading={send.sending} onClick={send.sendHeld}>
-                {sos.sendHeld}
-              </Button>
-              <Button onClick={send.dropHeld}>{sos.dropHeld}</Button>
-            </>
-          )}
-        </div>
-      )}
-      {person && person.relation !== 'self' && <p className="font-semibold">{sos.forPerson(person.name)}</p>}
+    <PageShell
+      back={back}
+      heading={person && person.relation !== 'self' ? sos.forPerson(person.name) : sos.title}
+      flush
+      split
+    >
       <PlacePicker
         pin={pin}
         address={address}
@@ -90,24 +76,46 @@ export default function SosPage() {
           setPin(p);
           setAddress(addressFor(p));
         }}
-        onFound={setPin}
-        onAddress={setAddress}
+        onAddress={(text, p) => {
+          setAddress(text);
+          if (p) setPin(p);
+        }}
         onRetry={location.retry}
       />
-      {send.error && (
-        <div role="alert" className="grid gap-3">
-          <p className="font-semibold">{send.error.message}</p>
-          <Call108 />
-        </div>
-      )}
-      <TypeChoice
-        needsPin={!pin}
-        disabled={!pin || !!send.held || checking}
-        sending={send.sending}
-        deadline={send.deadline}
-        onSendNow={send.startCountdown}
-        onChoose={send.choose}
-      />
+      <div className="split-panel flex flex-col">
+        {!online && (
+          <div className="grid gap-2 px-4 pt-4">
+            <b>{sos.offlineTitle}</b>
+            <p>{sos.offlineBody}</p>
+            <Call108 />
+          </div>
+        )}
+        {send.held && (
+          <div role="status" className="m-4 grid gap-3 rounded-[10px] border-[1.5px] border-ink p-4">
+            <p className="font-semibold">{online ? sos.confirmHeld : sos.held}</p>
+            {online && (
+              <>
+                <Button look="blue" loading={send.sending} onClick={send.sendHeld}>
+                  {sos.sendHeld}
+                </Button>
+                <Button onClick={send.dropHeld}>{sos.dropHeld}</Button>
+              </>
+            )}
+          </div>
+        )}
+        {send.error && (
+          <div role="alert" className="grid gap-3 px-4 pt-4">
+            <p className="font-semibold">{send.error.message}</p>
+            <Call108 />
+          </div>
+        )}
+        <TypeChoice
+          needsPin={!pin}
+          disabled={!pin || !!send.held || checking}
+          sending={send.chosen}
+          onChoose={send.choose}
+        />
+      </div>
     </PageShell>
   );
 }

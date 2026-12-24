@@ -17,6 +17,8 @@ export const live = {
   toPatient: 'min until the ambulance arrives',
   toHospital: 'min to the hospital',
   here: 'Here',
+  safe: 'Safe',
+  safeBody: 'The patient is with the doctor',
   ambulance: (n: string | undefined) => (n ? `Ambulance ${n}` : 'Ambulance'),
   hospital: 'Hospital',
   ready: 'Bed and doctor ready',

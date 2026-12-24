@@ -33,7 +33,11 @@ export function CrewForm({ report, onSend }: { report: CrewReport | null; onSend
       </div>
       <form onSubmit={submit} className="grid grid-cols-[1fr_auto] items-end gap-2">
         <TextField label={t.note} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-        <Button type="submit" disabled={note === current.note} className="min-h-12">
+        <Button
+          type="submit"
+          disabledReason={note === current.note ? t.noteSame : undefined}
+          className="min-h-12"
+        >
           {t.sendNote}
         </Button>
       </form>

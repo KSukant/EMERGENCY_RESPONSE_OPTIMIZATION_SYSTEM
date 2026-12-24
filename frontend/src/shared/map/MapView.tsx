@@ -15,6 +15,7 @@ type Props = {
   scene: Partial<MapScene>;
   camera: Camera;
   onTap?: (p: Position) => void;
+  onMove?: (centre: Position, done: boolean) => void;
   className?: string;
   /** a picture only: no switch to the text list */
   still?: boolean;
@@ -22,7 +23,7 @@ type Props = {
 
 const EMPTY: MapScene = { night: false, ambulances: [], route: null, pin: null, hospitals: [], labels: [] };
 
-export function MapView({ label, facts, scene, camera, onTap, className, still }: Props) {
+export function MapView({ label, facts, scene, camera, onTap, onMove, className, still }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const map = useRef<CityMap | null>(null);
   const latest = useRef({ scene, camera });
@@ -58,6 +59,7 @@ export function MapView({ label, facts, scene, camera, onTap, className, still }
     latest.current = { scene, camera };
     map.current?.setCamera(camera);
     map.current?.onTap(onTap ?? null);
+    map.current?.onMove(onMove ?? null);
     push();
   });
 
@@ -68,10 +70,17 @@ export function MapView({ label, facts, scene, camera, onTap, className, still }
         ref={canvas}
         role="img"
         aria-label={`${label}. ${facts.join('. ')}`}
-        className={cx('absolute inset-0 size-full', showList && 'invisible', onTap && 'cursor-crosshair')}
+        className={cx(
+          'absolute inset-0 size-full',
+          showList && 'invisible',
+          onMove ? 'cursor-grab active:cursor-grabbing' : onTap && 'cursor-crosshair',
+        )}
       />
       {showList && (
-        <div className="absolute inset-0 overflow-auto p-4 pr-16">
+        <div
+          className="absolute inset-0 overflow-auto p-4"
+          style={{ paddingLeft: (camera.inset?.left ?? 0) + 16, paddingRight: (camera.inset?.right ?? 0) + 64 }}
+        >
           {failed && <p className="mb-2 font-semibold">{mapText.failed}</p>}
           <ul className="grid list-none gap-2 p-0">
             {facts.map((f) => (
@@ -86,7 +95,8 @@ export function MapView({ label, facts, scene, camera, onTap, className, still }
         <IconButton
           label={list ? mapText.asMap : mapText.asList}
           onClick={() => setList(!list)}
-          className="absolute top-3 right-3"
+          className="absolute top-3"
+          style={{ right: (camera.inset?.right ?? 0) + 12 }}
         >
           {list ? <MapIcon size={20} aria-hidden /> : <List size={20} aria-hidden />}
         </IconButton>

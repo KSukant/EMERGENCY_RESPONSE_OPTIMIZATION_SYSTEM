@@ -54,7 +54,7 @@ export function ProblemSheet({ c, open, onClose, onSend }: Props) {
         )}
         {called && c.callerPhone && <Toggle label={t.answered} checked={answered} onChange={setAnswered} />}
         {ProblemKind.options.map((kind) => (
-          <div key={kind} className="grid gap-1.5 border-t-[1.5px] border-line pt-3">
+          <div key={kind} className="grid gap-2 border-t-[1.5px] border-line pt-3">
             <Button disabledReason={blocked(kind)} onClick={() => send(kind)}>
               {t.kinds[kind].name}
             </Button>

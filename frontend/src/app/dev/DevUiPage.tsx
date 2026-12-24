@@ -16,7 +16,6 @@ import { AmbulanceIcon } from '@/shared/ui/icons';
 import { OfflineBanner } from '@/shared/ui/OfflineBanner';
 import { PasswordField } from '@/shared/ui/PasswordField';
 import { PhoneField } from '@/shared/ui/PhoneField';
-import { ProgressLane } from '@/shared/ui/ProgressLane';
 import { Select } from '@/shared/ui/Select';
 import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -120,17 +119,10 @@ export default function DevUiPage() {
           Cancelling never counts as fake.
         </Dialog>
       </Part>
-      <Part name="StatusStrip and ProgressLane">
+      <Part name="StatusStrip">
         <StatusStrip tone="ready">Bed and doctor are ready</StatusStrip>
         <StatusStrip tone="wait">Asking Coastline Hospital for a bed</StatusStrip>
         <StatusStrip tone="notice">The hospital changed</StatusStrip>
-        <ProgressLane name="Ambulance 07" state="On the way to you" value={0.4} tone="move" />
-        <ProgressLane
-          name="Coastline Hospital with a very long name that must wrap on a narrow phone"
-          state="Bed held"
-          value={0.7}
-          tone="ready"
-        />
       </Part>
       <Part name="TimeNumber and CountdownRing">
         <TimeNumber value={6} caption="min until ambulance 07 reaches you" />

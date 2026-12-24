@@ -1,4 +1,13 @@
-import type { Ambulance, Case, CaseEvent, Hospital, Offer, User } from '@/shared/api/contract';
+import type {
+  Ambulance,
+  Case,
+  CaseEvent,
+  CaseState,
+  Hospital,
+  Leg,
+  Offer,
+  User,
+} from '@/shared/api/contract';
 import type {
   Alert,
   AuditEntry,
@@ -29,7 +38,17 @@ export type AmbulanceRec = Ambulance & {
   stale: boolean;
 };
 
-export type CaseRec = Omit<Case, 'etaToPatient' | 'etaToHospital' | 'hospitalName'> & {
+export type CaseRec = Omit<Case, 'etaToPatient' | 'etaToHospital' | 'hospitalName' | 'took'> & {
+  /** road minutes per real minute: the demo runs faster than the road, seeded history does not */
+  scale: number;
+  /** the driver's last step, which can be taken back for a few seconds */
+  undo: {
+    from: CaseState;
+    to: CaseState;
+    at: number;
+    legToPatient: Leg | null;
+    legToHospital: Leg | null;
+  } | null;
   ownerId: string | null;
   clientRequestId: string;
   excludedAmbulances: string[];
@@ -58,7 +77,7 @@ export type Flags = {
 };
 
 /** Raise when the saved shape changes: older saved data is then thrown away. */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 4;
 
 export type DemoState = {
   version: number;

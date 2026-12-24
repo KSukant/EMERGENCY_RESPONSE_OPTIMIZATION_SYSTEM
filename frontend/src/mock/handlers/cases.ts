@@ -56,8 +56,13 @@ function send(ctx: Ctx) {
 function shared(ctx: Ctx) {
   const c = ctx.s.cases.find((x) => x.shareToken === ctx.params.token);
   if (!c) throw new Fail(404, 'not_found', 'This link does not work.');
-  if (!isOpen(c)) throw new Fail(410, 'link_closed', 'This case has closed, so the live link has stopped.');
-  return liveView(ctx.s, c, ctx.now);
+  if (isOpen(c)) return liveView(ctx.s, c, ctx.now);
+  if (c.state !== 'closed')
+    throw new Fail(410, 'link_closed', 'This case has closed, so the live link has stopped.');
+  // Received: the family may see that it ended well, but no longer where anyone was.
+  const view = liveView(ctx.s, c, ctx.now);
+  const end = view.hospital?.position ?? view.position;
+  return { ...view, position: end, ambulance: null, legToPatient: null, legToHospital: null };
 }
 
 export const caseRoutes: Route[] = [

@@ -3,9 +3,11 @@ import { Role } from '@/shared/api/contract';
 import { useCreateUser, useSetActive, useUsers, type NewUser } from '@/shared/api/hooks/use-admin';
 import { useHospitals } from '@/shared/api/hooks/use-fleet';
 import { useSession } from '@/shared/api/hooks/use-session';
+import { OPEN_PORTALS } from '@/shared/lib/login-mode';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { OpenRow } from '@/shared/ui/OpenRow';
 import { Select } from '@/shared/ui/Select';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { TextField } from '@/shared/ui/TextField';
@@ -21,13 +23,14 @@ function NewAccount() {
   const [form, setForm] = useState<NewUser>(empty);
   const set = (key: keyof NewUser) => (e: { target: { value: string } }) =>
     setForm({ ...form, [key]: e.target.value });
-  const ready = form.name.trim() && /^\d{10}$/.test(form.phone) && form.password.length >= 8;
+  const password = OPEN_PORTALS ? crypto.randomUUID() : form.password;
+  const ready = form.name.trim() && /^\d{10}$/.test(form.phone) && password.length >= 8;
   return (
     <form
       className="grid content-start gap-3 rounded-[14px] bg-wash p-5"
       onSubmit={(e) => {
         e.preventDefault();
-        create.mutate(form, {
+        create.mutate({ ...form, password }, {
           onSuccess: () => {
             toast(t.created);
             setForm(empty);
@@ -35,7 +38,7 @@ function NewAccount() {
         });
       }}
     >
-      <h2 className="title text-xl">{t.create}</h2>
+      <h2 className="title text-[1.375rem]">{t.create}</h2>
       <TextField label={t.name} value={form.name} maxLength={80} onChange={set('name')} />
       <TextField
         label={t.phone}
@@ -44,13 +47,15 @@ function NewAccount() {
         maxLength={10}
         onChange={set('phone')}
       />
-      <TextField
-        label={t.password}
-        value={form.password}
-        type="password"
-        autoComplete="new-password"
-        onChange={set('password')}
-      />
+      {!OPEN_PORTALS && (
+        <TextField
+          label={t.password}
+          value={form.password}
+          type="password"
+          autoComplete="new-password"
+          onChange={set('password')}
+        />
+      )}
       <Select
         label={t.roleLabel}
         value={form.role}
@@ -68,7 +73,7 @@ function NewAccount() {
       <Button
         type="submit"
         look="ink"
-        disabled={!ready}
+        disabledReason={ready ? undefined : OPEN_PORTALS ? t.fillOpen : t.fill}
         loading={create.isPending}
         error={create.error?.message}
       >
@@ -83,8 +88,13 @@ export function Users() {
   const [q, setQ] = useState('');
   const users = useUsers(q);
   const active = useSetActive();
+  const [asked, setAsked] = useState('');
+  const turn = (id: string, on: boolean) => {
+    setAsked('');
+    active.mutate({ id, active: on }, { onError: (e) => toast(e.message) });
+  };
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="min-w-0">
         <TextField label={t.search} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
         {users.error && <ErrorState message={users.error.message} onRetry={() => void users.refetch()} />}
@@ -92,27 +102,40 @@ export function Users() {
         {users.data?.length === 0 && <EmptyState title={t.none} />}
         <ul className="m-0 mt-3 list-none p-0">
           {users.data?.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-line py-2.5">
-              <span className="min-w-0 flex-1 basis-48">
-                <b className="block break-words">{u.name}</b>
-                <span className="text-sm text-soft">
-                  {t.role[u.role]}, {u.phone}
-                  {!u.active && `. ${t.off}`}
-                </span>
-              </span>
+            <OpenRow
+              key={u.id}
+              head={
+                <>
+                  <b className="block break-words">{u.name}</b>
+                  <span className="text-sm text-soft">
+                    {t.role[u.role]}, {u.phone}
+                    {!u.active && `. ${t.off}`}
+                  </span>
+                </>
+              }
+            >
               {u.id === me ? (
-                <span className="text-sm text-soft">{t.own}</span>
+                <p className="text-sm text-soft">{t.own}</p>
+              ) : asked === u.id ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="font-semibold">{t.sure(u.name)}</p>
+                  <Button look="ink" onClick={() => turn(u.id, false)}>
+                    {t.yes}
+                  </Button>
+                  <Button look="plain" onClick={() => setAsked('')}>
+                    {t.keep}
+                  </Button>
+                </div>
               ) : (
                 <Button
+                  look="plain"
                   aria-label={u.active ? t.switchOff(u.name) : t.switchOn(u.name)}
-                  onClick={() =>
-                    active.mutate({ id: u.id, active: !u.active }, { onError: (e) => toast(e.message) })
-                  }
+                  onClick={() => (u.active ? setAsked(u.id) : turn(u.id, true))}
                 >
                   {u.active ? t.offShort : t.onShort}
                 </Button>
               )}
-            </li>
+            </OpenRow>
           ))}
         </ul>
       </section>

@@ -27,7 +27,13 @@ export const RequestCard = HospitalRequest.extend({
   age: z.number().nullable(),
   sex: z.string().nullable(),
   address: z.string(),
+  /** until the ambulance is at this hospital's gate, including the way to the patient */
   etaSeconds: z.number(),
+  /** until it is at the patient, or null once the crew is there */
+  toPatientSeconds: z.number().nullable(),
+  /** what "Accept" will hold and whom it will call; empty when there is none */
+  bed: z.string(),
+  doctor: z.string(),
 });
 export const PrepItem = z.enum(['bed', 'doctor', 'trolley']);
 export const HospitalBoard = z.object({

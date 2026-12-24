@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OptionCheck } from '@/shared/api/contract-desk';
 import { useCloseCase, useOverride } from '@/shared/api/hooks/use-control';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 import { toast } from '@/shared/ui/toast-store';
@@ -23,7 +24,7 @@ export function ChangeSheet({ caseId, change, options, current, onClose }: Props
   const cancel = useCloseCase();
   const [pick, setPick] = useState('');
   const [reason, setReason] = useState('');
-  const able = options.filter((o) => o.passes && o.id !== current);
+  const able = options.filter((o) => o.passes && o.id !== current).slice(0, 3);
   const unable = options.filter((o) => !o.passes);
   const short = reason.trim().length < 5;
   const finish = {
@@ -83,6 +84,13 @@ export function ChangeSheet({ caseId, change, options, current, onClose }: Props
           </details>
         )}
         {change === 'hospital' && <p className="text-sm text-soft">{t.override.driverConfirms}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          {t.override.reasons.map((r) => (
+            <Chip key={r} pressed={reason === r} className="min-h-11!" onClick={() => setReason(r)}>
+              {r}
+            </Chip>
+          ))}
+        </div>
         <TextField
           label={t.override.reason}
           hint={t.override.reasonHint}
@@ -93,7 +101,9 @@ export function ChangeSheet({ caseId, change, options, current, onClose }: Props
         <Button
           type="submit"
           look="ink"
-          disabled={short || (change !== 'cancel' && !pick)}
+          disabledReason={
+            change !== 'cancel' && !pick ? t.override.pickFirst : short ? t.override.reasonShort : undefined
+          }
           loading={override.isPending || cancel.isPending}
           error={override.error?.message ?? cancel.error?.message}
         >

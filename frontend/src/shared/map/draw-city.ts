@@ -3,12 +3,17 @@ import { AVENUE, coast, RIVER, XS, XX, ZS, ZZ, type Point } from '@/shared/lib/c
 
 export type Palette = Record<
   | 'road'
+  | 'roadEdge'
+  | 'lane'
   | 'pad'
   | 'roof'
-  | 'shade'
+  | 'side'
   | 'water'
+  | 'bank'
   | 'sand'
+  | 'park'
   | 'tree'
+  | 'name'
   | 'move'
   | 'need'
   | 'ready'
@@ -28,12 +33,17 @@ export function readPalette(night: boolean): Palette {
   const themed = (key: string) => get(`--map-${night ? 'night' : 'day'}-${key}`);
   return {
     road: themed('road'),
+    roadEdge: themed('road-edge'),
+    lane: themed('lane'),
     pad: themed('pad'),
     roof: themed('roof'),
-    shade: themed('shade'),
+    side: themed('side'),
     water: themed('water'),
+    bank: themed('bank'),
     sand: themed('sand'),
+    park: themed('park'),
     tree: themed('tree'),
+    name: themed('name'),
     move: themed('move'),
     need: themed('need'),
     ready: themed('ready'),
@@ -85,6 +95,7 @@ function build() {
   const homes: Box[] = [];
   const trees: [number, number, number][] = [];
   const pads: [number, number, number, number][] = [];
+  const parks: [number, number, number, number][] = [];
   const clear = (x: number, z: number, r: number) =>
     seg([x, z], AVENUE[0], AVENUE[1]) > 2.1 + r && nearRiver([x, z]) > 2.9 + r && x + r < coast(z) - 3.6;
   const lot = (x0: number, x1: number, z0: number, z1: number, depth: number) => {
@@ -112,10 +123,13 @@ function build() {
       return;
     }
     if (rnd() < 0.09) {
+      parks.push([x0, z0, w, l]);
       for (let i = 0; i < 4; i++) trees.push([x0 + rnd() * w, z0 + rnd() * l, 0.45 + rnd() * 0.45]);
       return;
     }
-    homes.push([x0 + 0.1, z0 + 0.1, w - 0.2, l - 0.2, 1 + rnd() * 2 + (rnd() < 0.1 ? 3 : 0)]);
+    // three heights of block, so the city reads at a glance
+    const tall = rnd();
+    homes.push([x0 + 0.1, z0 + 0.1, w - 0.2, l - 0.2, tall < 0.5 ? 0.9 : tall < 0.88 ? 2 : 3.8]);
   };
   const blocks = (gx: number[], gz: number[], skip: (i: number, j: number) => boolean, shore: boolean) => {
     for (let i = 1; i < gx.length; i++)
@@ -144,7 +158,7 @@ function build() {
       if (XS.every((q) => Math.abs(q - x) > 1.9) && ZS.every((q) => Math.abs(q - z) > 1.9))
         trees.push([x, z, 0.5 + rnd() * 0.35]);
     }
-  return { homes, trees, pads, river };
+  return { homes, trees, pads, parks, river };
 }
 
 let cache: ReturnType<typeof build> | null = null;
@@ -152,10 +166,10 @@ let cache: ReturnType<typeof build> | null = null;
 export type View = { x: number; z: number; rot: number; s: number; ax: number; ay: number };
 
 export function drawCity(k: CanvasRenderingContext2D, w: number, h: number, v: View, c: Palette) {
-  const { homes, trees, pads, river } = (cache ??= build());
+  const { homes, trees, pads, parks, river } = (cache ??= build());
   const cs = Math.cos(v.rot);
   const sn = Math.sin(v.rot);
-  k.fillStyle = c.road;
+  k.fillStyle = c.pad;
   k.fillRect(0, 0, w, h);
   k.save();
   k.translate(v.ax, v.ay);
@@ -166,6 +180,8 @@ export function drawCity(k: CanvasRenderingContext2D, w: number, h: number, v: V
   const seen = (x: number, z: number) => Math.abs(x - v.x) < reach && Math.abs(z - v.z) < reach;
   k.fillStyle = c.pad;
   for (const p of pads) if (seen(p[0] + p[2] / 2, p[1] + p[3] / 2)) k.fillRect(...p);
+  k.fillStyle = c.park;
+  for (const p of parks) if (seen(p[0] + p[2] / 2, p[1] + p[3] / 2)) k.fillRect(...p);
   k.lineCap = 'butt';
   k.lineJoin = 'round';
   const line = (pts: Point[], width: number, colour: string) => {
@@ -183,29 +199,34 @@ export function drawCity(k: CanvasRenderingContext2D, w: number, h: number, v: V
     k.lineTo(300, 300);
     k.fill();
   };
-  line([[-130, -33], [-80, -24], ...river], 4.2, c.water);
-  for (const x of [...XX, ...XS])
-    line(
-      [
-        [x, -120],
-        [x, 120],
-      ],
-      2.5,
-      c.road,
-    );
-  for (const z of [...ZZ, ...ZS])
-    line(
-      [
-        [-160, z],
-        [coast(z) - 3.4, z],
-      ],
-      2.5,
-      c.road,
-    );
-  line(AVENUE, 3.7, c.road);
+  const water: Point[] = [[-130, -33], [-80, -24], ...river];
+  line(water, 4.8, c.bank);
+  line(water, 4.2, c.water);
+  const streets: Point[][] = [
+    ...[...XX, ...XS].map((x): Point[] => [
+      [x, -120],
+      [x, 120],
+    ]),
+    ...[...ZZ, ...ZS].map((z): Point[] => [
+      [-160, z],
+      [coast(z) - 3.4, z],
+    ]),
+  ];
+  // every edge first, then every surface, so crossings stay open
+  for (const road of streets) line(road, 2.5, c.roadEdge);
+  line(AVENUE, 5, c.roadEdge);
+  for (const road of streets) line(road, 2.1, c.road);
+  line(AVENUE, 4.5, c.road);
+  if (v.s >= 11) {
+    k.setLineDash([1.1, 1.1]);
+    for (const road of streets) line(road, 0.12, c.lane);
+    line(AVENUE, 0.2, c.lane);
+    k.setLineDash([]);
+  }
   shore(-3.4, c.sand);
+  shore(-0.35, c.bank);
   shore(0, c.water);
-  k.fillStyle = c.shade;
+  k.fillStyle = c.side;
   const ux = cs * 0.3 + sn * 0.16;
   const uz = -sn * 0.3 + cs * 0.16;
   for (const b of homes) {

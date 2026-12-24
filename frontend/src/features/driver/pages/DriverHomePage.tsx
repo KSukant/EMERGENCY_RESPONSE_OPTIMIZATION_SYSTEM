@@ -48,7 +48,7 @@ export default function DriverHomePage() {
               exit={{ y: '-101%' }}
               transition={{ duration: 0.45, ease: [0.3, 0.7, 0.2, 1] }}
             >
-              <NewCase offer={offer} />
+              <NewCase offer={offer} from={d!.ambulance.position} />
             </m.div>
           )}
         </AnimatePresence>
@@ -57,11 +57,15 @@ export default function DriverHomePage() {
         <OfflineBanner queued={queued} />
         <PageShell
           flush
+          split
+          land
+          tone="band-move"
           action={
             <>
               {d && <span className="text-sm text-soft">{t.unit(d.ambulance.number, d.ambulance.type)}</span>}
               <Link
                 to="/driver/history"
+                viewTransition
                 className="inline-flex min-h-11 min-w-11 items-center justify-end font-semibold underline"
               >
                 {t.history}

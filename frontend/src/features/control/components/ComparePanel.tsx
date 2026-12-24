@@ -49,14 +49,14 @@ export function ComparePanel({ data, way, onWay, example, onExample }: Props) {
               const van = data.ambulances.find((a) => a.id === pair?.ambulanceId);
               const min = pair?.minutes ?? null;
               return (
-                <div key={p.id} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-2.5">
+                <div key={p.id} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3">
                   <span className="truncate" title={van && t.ambulance(van.label)}>
                     {p.label}
                   </span>
                   <span aria-hidden>
                     <span
                       className={cx(
-                        'block h-4 rounded transition-[width] duration-700',
+                        'block h-4 rounded-[10px] transition-[width] duration-600',
                         min === null || min > 10 ? 'bg-need' : 'bg-move',
                       )}
                       style={{ width: `${min === null ? 100 : (min / scale) * 100}%` }}
@@ -73,13 +73,10 @@ export function ComparePanel({ data, way, onWay, example, onExample }: Props) {
           </p>
         </>
       )}
-      {!enough && <p className="flex-1 text-soft">{t.idle}</p>}
-      {example ? (
+      {example && (
         <Button look="plain" onClick={() => onExample(false)}>
           {t.hide}
         </Button>
-      ) : (
-        !enough && <Button onClick={() => onExample(true)}>{t.show}</Button>
       )}
     </section>
   );

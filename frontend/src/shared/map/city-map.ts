@@ -20,7 +20,10 @@ export type MapScene = {
   /** the road being driven; only the part still ahead is drawn */
   route: Leg | null;
   pin: Position | null;
-  hospitals: { id: string; position: Position; fill: number }[];
+  /** whole roads, drawn solid: a case that is over */
+  roads?: Position[][];
+  /** the name is written beside the building where there is room */
+  hospitals: { id: string; position: Position; fill: number; name?: string }[];
   /** more people waiting, besides `pin` */
   pins?: Position[];
   /** who would go to whom, drawn as arcs */
@@ -46,6 +49,8 @@ export type Camera = {
   compact?: boolean;
   /** where on the height the centre sits, 0 to 1 */
   anchorY?: number;
+  /** with `fit`: pixels to keep free above and below, for labels on the map */
+  pad?: { top: number; bottom: number };
 };
 
 export type CityMap = {
@@ -53,5 +58,7 @@ export type CityMap = {
   setCamera(camera: Camera): void;
   /** tap the map to choose a place */
   onTap(listener: ((p: Position) => void) | null): void;
+  /** let the person drag and pinch the map; called with the new centre, `done` when the finger lifts */
+  onMove(listener: ((centre: Position, done: boolean) => void) | null): void;
   destroy(): void;
 };

@@ -39,6 +39,7 @@ export function controlScene(
   const hospitals = board.hospitals.map((h) => ({
     id: h.id,
     position: h.position,
+    name: h.name,
     fill: Math.min(1, freeBeds(h) / 20),
   }));
   const labels = board.hospitals
@@ -50,25 +51,32 @@ export function controlScene(
   const pins: Position[] = board.cases.filter((c) => WAITING.includes(c.state)).map((c) => c.position);
   const overview: Camera = {
     fit: [...board.hospitals.map((h) => h.position), ...ambulances.map((a) => a.position)],
-    zoom: 11,
+    zoom: 14,
     compact: true,
   };
   if (!selected) {
     return { scene: { night: true, ambulances, pins, hospitals, labels }, camera: overview };
   }
   const one = caseMap(selected);
-  const id = selected.ambulance?.id;
+  const van = one.scene.ambulances?.[0];
+  const target = selected.hospital;
+  // only the chosen ambulance and hospital are named, so labels never sit on each other
+  const names = [
+    ...(target ? [{ position: target.position, text: target.name, tone: 'ready' as const }] : []),
+    ...(van ? [{ position: van.position, text: t.ambulanceName(van.label), tone: 'ink' as const }] : []),
+  ];
+  const all = [selected.position, van?.position, target?.position].filter((p): p is Position => !!p);
   return {
     scene: {
       night: true,
-      ambulances: [...ambulances.filter((a) => a.id !== id), ...(one.scene.ambulances ?? [])],
+      ambulances: [...ambulances.filter((a) => a.id !== van?.id), ...(one.scene.ambulances ?? [])],
       route: one.scene.route,
       pins,
       hospitals: hospitals.map((h) =>
         h.id === selected.hospital?.id ? { ...h, fill: prepShare(selected.prep) } : h,
       ),
-      labels: [],
+      labels: names,
     },
-    camera: { ...one.camera, zoom: 12, compact: true, anchorY: 0.5 },
+    camera: { fit: all, zoom: 14, compact: true, pad: { top: 72, bottom: 48 } },
   };
 }

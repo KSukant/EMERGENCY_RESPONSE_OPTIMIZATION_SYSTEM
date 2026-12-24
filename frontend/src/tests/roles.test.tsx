@@ -8,6 +8,8 @@ import { Role, type User } from '@/shared/api/contract';
 import { useSession } from '@/shared/api/hooks/use-session';
 import { homeFor } from '@/shared/lib/routes';
 
+// This is the login mode (VITE_LOGIN=on), as it will run against a real backend.
+vi.mock('@/shared/lib/login-mode', () => ({ OPEN_PORTALS: false }));
 vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
 HTMLCanvasElement.prototype.getContext = () => null;
 setTransport(

@@ -73,6 +73,11 @@ export function drawHospital(k: Ctx, c: Palette, X: number, Y: number, fill: num
   const a = size / 2;
   k.save();
   k.translate(X, Y);
+  // one side wall, like the blocks around it
+  k.fillStyle = c.side;
+  k.beginPath();
+  k.roundRect(-a + size * 0.22, -a + size * 0.14, size, size, 7);
+  k.fill();
   k.fillStyle = c.edge;
   k.beginPath();
   k.roundRect(-a - 3, -a - 3, size + 6, size + 6, 9);
@@ -87,9 +92,20 @@ export function drawHospital(k: Ctx, c: Palette, X: number, Y: number, fill: num
   k.restore();
   const q = size * 0.15;
   const l = size * 0.3;
-  k.fillStyle = fill > 0.6 ? c.edge : c.ready;
-  k.fillRect(X - q / 1.6, Y - l, q * 1.25, l * 2);
-  k.fillRect(X - l, Y - q / 1.6, l * 2, q * 1.25);
+  const level = Y + a - size * fill;
+  // drawn twice: dark on the filled part, green on the empty part
+  const cross = (top: number, height: number, colour: string) => {
+    k.save();
+    k.beginPath();
+    k.rect(X - a, top, size, Math.max(0, height));
+    k.clip();
+    k.fillStyle = colour;
+    k.fillRect(X - q / 1.6, Y - l, q * 1.25, l * 2);
+    k.fillRect(X - l, Y - q / 1.6, l * 2, q * 1.25);
+    k.restore();
+  };
+  cross(Y - a, level - (Y - a), c.ready);
+  cross(level, Y + a - level, c.edge);
   k.strokeStyle = c.ready;
   k.lineWidth = 2;
   k.beginPath();
@@ -97,8 +113,17 @@ export function drawHospital(k: Ctx, c: Palette, X: number, Y: number, fill: num
   k.stroke();
 }
 
+export function drawLine(k: Ctx, points: [number, number][], colour: string, width: number) {
+  k.strokeStyle = colour;
+  k.lineWidth = width;
+  k.lineJoin = k.lineCap = 'round';
+  k.beginPath();
+  points.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y)));
+  k.stroke();
+}
+
 export function drawFlag(k: Ctx, X: number, Y: number, text: string, bg: string, fg: string) {
-  k.font = '600 14px "Archivo Variable",Arial';
+  k.font = '600 15px "Archivo Variable",Arial';
   k.textAlign = 'left';
   k.textBaseline = 'middle';
   const w = k.measureText(text).width + 18;

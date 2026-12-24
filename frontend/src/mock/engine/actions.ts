@@ -24,7 +24,7 @@ export function createCase(
   );
   if (repeat) return repeat;
   if (!req.position) throw new Fail(422, 'location_required', 'Place the pin so we know where to come.');
-  if (!inArea(req.position)) throw new Fail(422, 'outside_area', 'That place is outside the demo city.');
+  if (!inArea(req.position)) throw new Fail(422, 'outside_area', 'That place is outside the city we cover.');
   if (user && isLocked(user, now)) {
     throw new Fail(423, 'locked', 'SOS in the app is locked. Call 108.', { until: user.lockedUntil! });
   }
@@ -75,6 +75,8 @@ export function createCase(
     partialHospital: false,
     redCleared: false,
     wrongPlace: false,
+    scale: s.speed,
+    undo: null,
   };
   s.cases.push(c);
   log(s, c, 'sos', user?.name ?? 'Guest', say.sos, now);
@@ -151,7 +153,7 @@ export function rejectOffer(s: DemoState, offerId: string, ambulanceId: string, 
 }
 
 const order: Record<
-  Exclude<DriverStep, 'confirm_hospital'>,
+  Exclude<DriverStep, 'confirm_hospital' | 'undo'>,
   { from: CaseRec['state']; to: CaseRec['state'] }
 > = {
   reached: { from: 'to_patient', to: 'with_patient' },
@@ -161,12 +163,15 @@ const order: Record<
 
 export function driverStep(s: DemoState, c: CaseRec, step: DriverStep, actionId: string, now: number) {
   if (c.actionIds.includes(actionId)) return;
-  if (step === 'confirm_hospital') {
+  if (step === 'undo') {
+    undoStep(s, c, now);
+  } else if (step === 'confirm_hospital') {
     if (c.hospitalChange) c.hospitalChange.confirmed = true;
   } else {
     const { from, to } = order[step];
     if (c.state !== from) throw new Fail(409, 'wrong_step', 'That step does not fit where this case is now.');
     const a = s.ambulances.find((x) => x.id === c.ambulanceId)!;
+    c.undo = { from, to, at: now, legToPatient: c.legToPatient, legToHospital: c.legToHospital };
     if (step === 'reached')
       c.legToPatient = c.legToPatient && { ...c.legToPatient, startedAt: now - c.legToPatient.duration };
     if (step === 'picked') {
@@ -181,6 +186,35 @@ export function driverStep(s: DemoState, c: CaseRec, step: DriverStep, actionId:
     log(s, c, step, a.driverName, say[step], now);
   }
   c.actionIds.push(actionId);
+}
+
+/** A wrong tap is taken back at once, never after the hospital has the patient. */
+export const UNDO_MS = 6000;
+
+function undoStep(s: DemoState, c: CaseRec, now: number) {
+  const u = c.undo;
+  if (!u || c.state !== u.to || now - u.at > UNDO_MS)
+    throw new Fail(409, 'undo_over', 'It is too late to undo that step.');
+  const a = s.ambulances.find((x) => x.id === c.ambulanceId)!;
+  // the ambulance carries on from where it was when the button was pressed
+  const later = (leg: CaseRec['legToPatient']) => leg && { ...leg, startedAt: leg.startedAt + now - u.at };
+  c.legToPatient = later(u.legToPatient);
+  c.legToHospital = later(u.legToHospital);
+  delete c.times[u.to];
+  c.state = u.from;
+  c.stepDueAt = 0;
+  c.undo = null;
+  log(s, c, 'undo', a.driverName, say.undone(a.number), now);
+  audit(s, now, {
+    by: a.driverName,
+    action: 'undo_step',
+    entity: 'case',
+    entityId: c.id,
+    caseId: c.id,
+    before: say.step[u.to as keyof typeof say.step],
+    after: say.step[u.from as keyof typeof say.step],
+    reason: '',
+  });
 }
 
 export function crewReport(s: DemoState, c: CaseRec, report: CrewReport, actionId: string, now: number) {

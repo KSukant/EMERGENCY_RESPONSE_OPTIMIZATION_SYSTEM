@@ -5,7 +5,7 @@ import { audit } from '../engine/audit';
 import { freeHeld, holdBed, setBed } from '../engine/beds';
 import { needs } from '../engine/choose';
 import { isOpen, log } from '../engine/core';
-import { acceptRequest, changeHospital, rejectRequest, setPrep } from '../engine/hospital';
+import { acceptAll, changeHospital, rejectRequest, setPrep } from '../engine/hospital';
 import { say } from '../engine/strings';
 import { tick } from '../engine/tick';
 import { Fail, type CaseRec, type HospitalRec } from '../engine/types';
@@ -54,7 +54,7 @@ function answer(ctx: Ctx, accept: boolean) {
   if (req.answer !== 'pending' || req.expiresAt <= ctx.now)
     throw new Fail(409, 'request_gone', 'This request has already moved on.');
   const c = myCase(ctx, h, req.caseId);
-  if (accept) acceptRequest(ctx.s, c, ctx.user!.name, ctx.now);
+  if (accept) acceptAll(ctx.s, c, ctx.user!.name, ctx.now);
   else {
     const reason = RejectReason.safeParse(ctx.body.reason);
     if (!reason.success) throw new Fail(422, 'reason_required', 'Say why you cannot take the patient.');

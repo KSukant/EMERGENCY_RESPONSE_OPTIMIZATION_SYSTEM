@@ -1,73 +1,78 @@
-import { Pause, Play } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router';
-import type { Role } from '@/shared/api/contract';
-import { useSession } from '@/shared/api/hooks/use-session';
-import { takeReturn } from '@/shared/lib/routes';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router';
+import { leavePortal, useDemoLogin, useSession } from '@/shared/api/hooks/use-session';
+import { OPEN_PORTALS } from '@/shared/lib/login-mode';
+import { rememberReturn, takeReturn } from '@/shared/lib/routes';
+import { AmbulanceIcon } from '@/shared/ui/icons';
 import { EmergencyFooter } from '@/shared/ui/EmergencyFooter';
-import { IconButton } from '@/shared/ui/IconButton';
-import { EmergencyButton } from '../components/EmergencyButton';
-import { RolePicker } from '../components/RolePicker';
-import { useCity } from '../hooks/use-city';
-import '../login.css';
+import { Sheet } from '@/shared/ui/Sheet';
+import { toast } from '@/shared/ui/toast-store';
+import { Doors, type Door } from '../components/Doors';
+import { LoginForm } from '../components/LoginForm';
+import '../front.css';
 import { auth } from '../strings';
 
-const Poster = lazy(() => import('../components/Poster'));
-
+/** The front page: five doors and one red button. */
 export default function LoginPage() {
   const { user, restored } = useSession();
-  const [role, setRole] = useState<Role | null>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const city = useCity(stage, panel, role);
-  // Someone who was already logged in goes straight home; a fresh login is routed by the form.
+  const navigate = useNavigate();
+  const { mutate: signIn } = useDemoLogin();
+  const [door, setDoor] = useState<Door | null>(null);
+  const [waitUntil, setWaitUntil] = useState(0);
+  const entering = useRef(false);
+  // With a login, someone already signed in goes straight home; a fresh login is routed by the form.
   const [before] = useState(user);
-  const arrived = before ?? (restored ? user : null);
+  const arrived = OPEN_PORTALS ? null : (before ?? (restored ? user : null));
 
+  // Open portals: being here means the tab has left its portal.
   useEffect(() => {
-    document.documentElement.classList.toggle('night', role === 'control');
-    return () => document.documentElement.classList.remove('night');
-  }, [role]);
+    if (OPEN_PORTALS && user && !entering.current) leavePortal();
+  }, [user]);
 
-  useEffect(() => {
-    if (!role || !matchMedia('(pointer: fine)').matches) return;
-    const id = setTimeout(() => document.getElementById(`phone-${role}`)?.focus({ preventScroll: true }), 60);
-    return () => clearTimeout(id);
-  }, [role]);
+  const open = (next: Door) => {
+    setDoor(next);
+    if (!OPEN_PORTALS) {
+      if (next.id === 'admin') rememberReturn(next.path);
+      return;
+    }
+    entering.current = true;
+    document.documentElement.dataset.door = next.colour;
+    signIn(next.role, {
+      onSuccess: () => void navigate(next.path, { viewTransition: true }),
+      onError: (e) => {
+        entering.current = false;
+        setDoor(null);
+        toast(e.message);
+      },
+    });
+  };
 
   if (arrived) return <Navigate to={takeReturn(arrived.role)} replace />;
 
   return (
-    <div className="login">
-      <aside aria-label={auth.city}>
-        <div ref={stage} className="login-stage" role="img" aria-label={auth.sceneLabel}>
-          {city.failed && (
-            <Suspense>
-              <Poster />
-            </Suspense>
-          )}
-        </div>
-        <div className="login-under">
-          {!city.failed && (
-            <IconButton label={city.playing ? auth.pause : auth.play} onClick={city.toggle}>
-              {city.playing ? (
-                <Pause size={16} fill="currentColor" strokeWidth={1} aria-hidden />
-              ) : (
-                <Play size={16} fill="currentColor" strokeWidth={1} aria-hidden />
-              )}
-            </IconButton>
-          )}
-          <span>{auth.city}</span>
-        </div>
-      </aside>
-      <main ref={panel} className="login-panel">
-        <div className="login-mark">{auth.mark}</div>
+    <main className="front">
+      <div className="front-intro">
+        <b className="text-[1.375rem] font-extrabold [font-stretch:125%]">{auth.mark}</b>
         <h1>{auth.headline}</h1>
-        <EmergencyButton />
-        <h2>{auth.loginAs}</h2>
-        <RolePicker role={role} onPick={setRole} />
-        <EmergencyFooter className="mt-auto pt-3.5" />
-      </main>
-    </div>
+        <EmergencyFooter className="mt-auto pb-3" />
+        <button type="button" className="front-sos vt-need" onClick={() => navigate('/sos', { viewTransition: true })}>
+          <AmbulanceIcon />
+          <span>
+            <b>{auth.sos}</b>
+            <small>{auth.sosNote}</small>
+          </span>
+        </button>
+      </div>
+      <Doors opening={door?.id ?? null} onOpen={open} />
+      {!OPEN_PORTALS && (
+        <Sheet
+          open={!!door}
+          title={door ? auth.loginTitle(auth.doors[door.id].name) : ''}
+          onClose={() => setDoor(null)}
+        >
+          {door && <LoginForm key={door.id} role={door.role} waitUntil={waitUntil} onWait={setWaitUntil} />}
+        </Sheet>
+      )}
+    </main>
   );
 }

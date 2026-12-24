@@ -4,6 +4,7 @@ import { RejectReason, type RequestCard } from '@/shared/api/contract-desk';
 import { useAnswerRequest } from '@/shared/api/hooks/use-hospital';
 import { minutes, secondsLeft } from '@/shared/lib/time';
 import { useAlarm } from '@/shared/lib/use-alarm';
+import { useKeys } from '@/shared/lib/use-keys';
 import { useNow } from '@/shared/lib/use-now';
 import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
@@ -23,55 +24,63 @@ export function RequestPanel({ request }: { request: RequestCard }) {
     answer.mutate({ id: request.id, answer: kind, reason }, { onError: (e) => toast(e.message) });
   };
   const busy = answer.isPending || left === 0;
+  useKeys({ a: () => !busy && reply('accept'), d: () => !busy && setWhy(true) });
+  const toPatient = request.toPatientSeconds;
 
   return (
     <section
       aria-label={t.request.title}
-      className="grid gap-3 rounded-[14px] bg-offer p-5 text-offer-ink [&_:focus-visible]:outline-offer-ink"
+      className="arrive relative grid gap-3 overflow-hidden rounded-[14px] bg-offer p-5 text-offer-ink [&_:focus-visible]:outline-offer-ink"
     >
+      <span className="absolute inset-x-0 top-0 h-1.5 bg-offer-action" aria-hidden>
+        <span
+          className="block h-full origin-left bg-offer-ink transition-transform duration-300 ease-linear"
+          style={{ transform: `scaleX(${left / 30})` }}
+        />
+      </span>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p role="alert" className="font-semibold">
             {t.request.title}
           </p>
-          <p className="title text-3xl leading-tight break-words">
+          <p className="title text-[1.75rem] leading-tight break-words">
             {ui.patientLine(ui.caseType[request.type], request.sex, request.age)}
           </p>
+          <p className="text-lg font-semibold">
+            {t.request.toGate(Math.max(1, minutes(request.etaSeconds)))}
+          </p>
           <p className="break-words">
-            {t.request.away(Math.max(1, minutes(request.etaSeconds)))}. {request.address}
+            {toPatient !== null && `${ui.toPatient(Math.max(1, minutes(toPatient)))}. `}
+            {request.address}
           </p>
         </div>
-        <IconButton
-          label={alarm.muted ? t.request.unmute : t.request.mute}
-          onClick={alarm.toggle}
-          className="border-offer-ink! bg-transparent! text-offer-ink!"
-        >
-          {alarm.muted ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
-        </IconButton>
+        <div className="grid justify-items-end gap-2">
+          <IconButton
+            label={alarm.muted ? t.request.unmute : t.request.mute}
+            onClick={alarm.toggle}
+            className="border-offer-ink! bg-transparent! text-offer-ink!"
+          >
+            {alarm.muted ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
+          </IconButton>
+          <p role="timer" aria-label={t.request.seconds} className="big text-[1.75rem]">
+            {t.request.left(left)}
+          </p>
+        </div>
       </div>
-      <p role="timer" aria-label={t.request.seconds} className="wide text-2xl font-bold">
-        {t.request.left(left)}
-      </p>
-      <span className="block h-2 overflow-hidden rounded-full bg-offer-action" aria-hidden>
-        <span
-          className="block h-full bg-offer-ink transition-[width] duration-300 ease-linear"
-          style={{ width: `${(left / 30) * 100}%` }}
-        />
-      </span>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => reply('accept')}
-          className="wide h-15 flex-1 basis-48 rounded-[12px] bg-offer-ink text-xl font-extrabold text-offer-action disabled:opacity-60"
+          className="wide min-h-16 flex-1 basis-72 rounded-[10px] bg-offer-ink px-4 py-2 text-lg font-extrabold text-offer-action disabled:opacity-60"
         >
-          {t.request.accept}
+          {t.request.accept(request.bed, request.doctor)}
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => setWhy(true)}
-          className="h-15 basis-40 rounded-[12px] border-[1.5px] border-offer-ink font-bold disabled:opacity-60"
+          className="min-h-11 px-3 font-semibold underline underline-offset-4 disabled:opacity-60"
         >
           {t.request.decline}
         </button>

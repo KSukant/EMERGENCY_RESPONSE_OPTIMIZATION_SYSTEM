@@ -14,7 +14,7 @@ export function Badge({ kind }: { kind: BadgeKind }) {
   const { Icon, box } = looks[kind];
   return (
     <span
-      className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-semibold', box)}
+      className={cx('inline-flex items-center gap-2 rounded-[10px] px-3 py-1 text-sm font-semibold', box)}
     >
       <Icon size={16} aria-hidden />
       {ui.badge[kind]}

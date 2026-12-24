@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Circle } from 'lucide-react';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -39,13 +39,27 @@ export default function SignupPage() {
     defaultValues: { name: '', phone: '', password: '' },
   });
   const password = useWatch({ control, name: 'password' });
+  // a rule is shown only while what has been typed breaks it
+  const broken =
+    password &&
+    (Object.keys(rules) as (keyof typeof rules)[])
+      .filter((key) => !rules[key](password))
+      .map((key) => t.rules[key])
+      .join('. ');
+
+  /** moving between the two steps is a page change, so it moves like one */
+  const step = (change: () => void) => {
+    if (document.startViewTransition) document.startViewTransition(() => flushSync(change));
+    else change();
+  };
 
   const send = (v: Values) =>
     signup.mutate(v, {
-      onSuccess: (p) => {
-        setValues(v);
-        setPending(p);
-      },
+      onSuccess: (p) =>
+        step(() => {
+          setValues(v);
+          setPending(p);
+        }),
     });
 
   return (
@@ -55,7 +69,7 @@ export default function SignupPage() {
           pending={pending}
           resending={signup.isPending}
           onResend={() => send(values)}
-          onBack={() => setPending(null)}
+          onBack={() => step(() => setPending(null))}
         />
       ) : (
         <form noValidate onSubmit={handleSubmit(send)} className="grid gap-3">
@@ -70,33 +84,14 @@ export default function SignupPage() {
           <PasswordField
             label={t.password}
             autoComplete="new-password"
-            error={formState.errors.password && t.rules.length}
+            error={broken || formState.errors.password ? broken || t.rules.length : undefined}
             {...register('password')}
           />
-          <ul className="grid list-none gap-1 p-0 text-sm">
-            {(Object.keys(rules) as (keyof typeof rules)[]).map((key) => {
-              const met = rules[key](password);
-              return (
-                <li
-                  key={key}
-                  className={
-                    met
-                      ? 'flex items-center gap-2 font-semibold text-ready'
-                      : 'flex items-center gap-2 text-soft'
-                  }
-                >
-                  {met ? <Check size={16} aria-hidden /> : <Circle size={16} aria-hidden />}
-                  {met && <span className="sr-only">{t.met}</span>}
-                  {t.rules[key]}
-                </li>
-              );
-            })}
-          </ul>
           {signup.error && (
             <p role="alert" className="font-semibold">
               {signup.error.code === 'phone_taken' ? t.taken : signup.error.message}{' '}
               {signup.error.code === 'phone_taken' && (
-                <Link to="/" className="inline-block py-3 underline">
+                <Link to="/" viewTransition className="inline-block py-3 underline">
                   {t.logInInstead}
                 </Link>
               )}

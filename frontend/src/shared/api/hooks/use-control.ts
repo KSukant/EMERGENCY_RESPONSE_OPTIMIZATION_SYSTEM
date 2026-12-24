@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../client';
 import { CaseDetail } from '../contract';
 import { CaseOptions, Compare, ControlBoard } from '../contract-desk';
+import { optimistic } from '../optimistic';
 
 export const useControlBoard = () =>
   useQuery<ControlBoard, ApiError>({
@@ -30,8 +31,18 @@ function useControlMutation<V, T>(call: (v: V) => Promise<T>) {
   return useMutation<T, ApiError, V>({ mutationFn: call, onSettled: () => client.invalidateQueries() });
 }
 
-export const useAlertDone = () =>
-  useControlMutation((id: string) => api('POST', `/alerts/${id}/done`, ControlBoard));
+/** The alert leaves the screen at the tap. */
+export function useAlertDone() {
+  const client = useQueryClient();
+  return useMutation<ControlBoard, ApiError, string, { before: ControlBoard | undefined }>({
+    mutationFn: (id) => api('POST', `/alerts/${id}/done`, ControlBoard),
+    ...optimistic(client, ['control', 'board'], (board: ControlBoard, id: string) => ({
+      ...board,
+      alerts: board.alerts.filter((a) => a.id !== id),
+    })),
+    onSettled: () => client.invalidateQueries(),
+  });
+}
 export const useOverride = () =>
   useControlMutation((v: { caseId: string; ambulanceId?: string; hospitalId?: string; reason: string }) =>
     api('POST', `/cases/${v.caseId}/override`, CaseDetail, v),

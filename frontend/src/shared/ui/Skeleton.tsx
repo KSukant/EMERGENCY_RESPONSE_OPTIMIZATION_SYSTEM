@@ -7,7 +7,7 @@ export function Skeleton({ lines = 3, className }: { lines?: number; className?:
       {Array.from({ length: lines }, (_, i) => (
         <span
           key={i}
-          className="h-5 rounded bg-wash animate-[pulse-soft_1.4s_ease-in-out_infinite]"
+          className="h-5 rounded-[10px] bg-wash animate-[pulse-soft_1.4s_ease-in-out_infinite]"
           style={{ width: `${90 - (i % 3) * 18}%` }}
         />
       ))}

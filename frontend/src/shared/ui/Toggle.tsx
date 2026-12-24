@@ -17,7 +17,7 @@ export function Toggle({ label, checked, onChange, disabledReason, loading }: Pr
       aria-busy={loading || undefined}
       disabled={!!disabledReason || loading}
       onClick={() => onChange(!checked)}
-      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-md text-left font-semibold disabled:opacity-55"
+      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[10px] text-left font-semibold disabled:opacity-55"
     >
       <span>
         {label}

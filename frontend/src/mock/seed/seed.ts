@@ -221,6 +221,8 @@ function pastCase(
     partialHospital: false,
     redCleared: false,
     wrongPlace: false,
+    scale: 1,
+    undo: null,
   };
 }
 

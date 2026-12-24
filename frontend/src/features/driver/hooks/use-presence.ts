@@ -4,19 +4,18 @@ import { DEMO_MODE } from '@/shared/lib/api-mode';
 import { inArea } from '@/shared/lib/city-plan';
 
 export type GpsNote = 'blocked' | 'outside' | null;
-const KEY = 'eros.driver.realGps';
 
 /** Where positions come from while on duty, and whether the screen can be kept awake. */
 export type Presence = ReturnType<typeof usePresence>;
 
 export function usePresence(onDuty: boolean) {
-  const [realGps, setRealGps] = useState(() => !DEMO_MODE || sessionStorage.getItem(KEY) === '1');
+  // the built-in engine drives the road itself; a real backend gets the phone's position
+  const [realGps, setRealGps] = useState(!DEMO_MODE);
   const [gpsNote, setGpsNote] = useState<GpsNote>(null);
   const [awake, setAwake] = useState(() => 'wakeLock' in navigator);
 
   useEffect(() => {
     if (!onDuty) return;
-    sessionStorage.setItem(KEY, realGps ? '1' : '0');
     if (!realGps || !navigator.geolocation) {
       void sendPosition({ source: 'sim' }).catch(() => {});
       return;
@@ -59,5 +58,5 @@ export function usePresence(onDuty: boolean) {
     };
   }, [onDuty]);
 
-  return { realGps, setRealGps, gpsNote, awake };
+  return { gpsNote, awake };
 }

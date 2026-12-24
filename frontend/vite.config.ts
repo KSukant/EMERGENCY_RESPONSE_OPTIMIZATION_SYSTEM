@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['offline.html', 'icons/*.png'],
       manifest: {
-        name: 'EROS emergency demo',
+        name: 'EROS',
         short_name: 'EROS',
-        description: 'Demo project. For a real emergency, call 108.',
+        description: 'Student project. For a real emergency, call 108.',
         start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',

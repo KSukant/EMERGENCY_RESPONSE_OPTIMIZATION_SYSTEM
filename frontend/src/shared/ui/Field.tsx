@@ -17,7 +17,7 @@ export function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold">
         {label}
       </label>
       {children}
@@ -29,9 +29,9 @@ export function Field({
       <p
         id={`${id}-error`}
         aria-live="polite"
-        className="mt-1 flex items-start gap-1.5 text-sm font-medium empty:hidden"
+        className="mt-1 flex items-start gap-2 text-sm font-medium empty:hidden"
       >
-        {error && <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />}
+        {error && <CircleAlert size={16} className="mt-1 shrink-0" aria-hidden />}
         {error}
       </p>
     </div>

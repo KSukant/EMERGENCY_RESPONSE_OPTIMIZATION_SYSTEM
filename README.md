@@ -4,9 +4,11 @@
 
 EROS sends the right ambulance and gets the right hospital ready at the same time. While the ambulance drives to the patient, the hospital holds a bed, calls the right doctor and sees a live countdown to arrival.
 
-> **Demo project.** All people, hospitals and cases are made up. EROS is not connected to any real ambulance service. **For a real emergency in India, call [108](tel:108).**
+> **Student project.** All people, hospitals and cases are made up. EROS is not connected to any real ambulance service. **For a real emergency in India, call [108](tel:108).**
 
-![EROS login page with a 3D model of a city](docs/images/login-day.png)
+## Open a portal
+
+Start the app ([two commands](#run-it-on-your-computer)) and open http://localhost:5173. The front page has five doors: patient, driver, hospital, control room and admin. One click opens a portal, with no username and no password. Each browser tab keeps its own role, so several portals can be open side by side. If nobody is on the driver's or the hospital's portal, the built-in engine answers for them after 4 to 8 seconds, so a case never gets stuck.
 
 ## Contents
 
@@ -62,22 +64,24 @@ One colour rule runs through the whole app. **Red** means help is needed, **blue
 
 | Part | Status |
 | --- | --- |
-| Login with a live 3D city, one camera view per role | Built |
-| Patient sign up with a 6 digit code | Built, code is shown on screen in the demo |
+| Front page with five portals and live counts | Built |
+| Login and patient sign up with a 6 digit code | Built, used when `VITE_LOGIN=on` |
 | SOS in two taps, also without an account | Built |
 | Patient app: live case, tips while waiting, history, profile, family link | Built |
 | Driver app: duty switch, new case, turn by turn view, crew report, problems, history | Built |
-| Demo server: runs a live case across browser tabs with no backend | Built |
+| Built-in engine: runs a live case across browser tabs with no backend | Built |
 | Hospital app: requests, arrivals, bed board, doctors on duty, past arrivals | Built |
 | Control room: live map, alerts, reasons, override with a written reason | Built |
 | Admin: accounts, fake report review and appeals, activity log | Built |
-| Matching many patients at once, with a "nearest first" comparison | Built in the demo, backend version planned |
+| Matching many patients at once, with a "nearest first" comparison | Built in the browser, backend version planned |
 | Google Maps with real roads | Planned |
 | FastAPI backend with database and live channels | Folder structure and health check only |
 
-The app currently runs on demo data inside the browser. No server is needed to try it.
+The app currently runs on made-up data inside the browser. No server is needed to try it.
 
 ## Screens
+
+These pictures were taken before the current laptop layout.
 
 | SOS | Patient, live case | Driver, new case | Driver, on the way |
 | --- | --- | --- | --- |
@@ -90,10 +94,6 @@ The app currently runs on demo data inside the browser. No server is needed to t
 | Matching two patients | Admin |
 | --- | --- |
 | ![Nearest first compared with EROS match](docs/images/compare.png) | ![Admin users screen](docs/images/admin.png) |
-
-Choosing "Control room" on the login page turns the city to night:
-
-![EROS login page at night](docs/images/login-night.png)
 
 ## Run it on your computer
 
@@ -125,17 +125,18 @@ Open http://localhost:8000/health to see that it runs.
 | Name | Values | Meaning |
 | --- | --- | --- |
 | `VITE_API_MODE` | `demo` or `real` | `demo` runs everything in the browser. `real` will use the backend once it is built |
+| `VITE_LOGIN` | `off` or `on` | `off` (the default) opens portals with one click. `on` brings back login, sign up and the code step. With `real` there is always a login |
 
 Copy `.env.example` to `.env` if you want to change it. Never commit a `.env` file.
 
 ## Try a full case in two tabs
 
-1. Open the app, choose **Patient or family**, then **Try demo**.
-2. Open a **new** tab and type the same address. Choose **Ambulance driver**, **Try demo**, then **Go on duty**. Do not duplicate the first tab, because that copies the patient login.
+1. Open the app and click the **Patient** door.
+2. Open a **new** tab with the same address. Click the **Driver** door, then **Go on duty**.
 3. In the patient tab, tap **SOS**, place the pin on the map and choose **Heart**.
 4. In the driver tab, tap **Accept case** within 30 seconds.
 5. Follow the driver's main button: reached the patient, patient is in, reached the hospital.
-6. Watch the patient tab. The blue and green lanes fill together until the patient is safe.
+6. Watch the patient tab. The ambulance moves along the blue road while bed, doctor and trolley turn green, until both end at the same gate.
 
 During development, open `/dev/demo` to cause problems on purpose, such as a lost bed or an offline driver.
 
@@ -194,7 +195,6 @@ Three true reports remove one fake, and every decision can be appealed. An admin
 | --- | --- |
 | React, TypeScript (strict), Vite | Screens and build |
 | Tailwind CSS, Motion | Styling and animation |
-| Three.js | 3D city on the login page |
 | TanStack Query, Zustand | Server data and small shared state |
 | React Hook Form, Zod | Forms and checking all data |
 | IndexedDB, BroadcastChannel, Web Locks | Demo server that works across tabs |
@@ -322,7 +322,7 @@ sequenceDiagram
 | WebSocket for live updates, REST for actions | Actions can be retried safely, updates arrive at once | Two channels to secure |
 | Events are saved before they are sent | A live message can be lost, a saved event cannot | Needs a small sender job |
 | One map interface | The canvas map and Google Maps can be swapped | Only shared map features can be used |
-| Demo server in the browser | Anyone can try EROS without an account or a server | Its access rules are not real security |
+| Built-in server in the browser | Anyone can try EROS without an account or a server | Its access rules are not real security |
 
 ### Failure plan
 
@@ -361,13 +361,13 @@ Open the part you need.
 | --- | --- | --- |
 | App | `app/` | Router, guards, providers. Knows every feature |
 | Features | `features/*` | Pages, parts and hooks for one area. Never imports another feature |
-| Shared | `shared/*` | Design parts, map, 3D scene, API client. Never imports a feature |
+| Shared | `shared/*` | Design parts, map, API client. Never imports a feature |
 | Demo | `mock/` | Same paths and types as the real API |
 
 | Route | Who | Purpose |
 | --- | --- | --- |
-| `/` | Everyone logged out | Login with the 3D city |
-| `/signup` | Patients | Account and code |
+| `/` | Everyone | Front page: five portals and the SOS button |
+| `/signup` | Patients, only with `VITE_LOGIN=on` | Account and code |
 | `/sos` | Everyone, also guests | Send a request |
 | `/sos/case/:id` | The guest who sent it | Live case without an account |
 | `/patient`, `/patient/case/:id` | Patient | Home and live case |
@@ -527,7 +527,8 @@ Used by the current app:
 | --- | --- | --- |
 | `POST /auth/signup`, `/auth/verify` | Guest | Create a patient account and check the code |
 | `POST /auth/login`, `/auth/refresh`, `/auth/logout` | All | Session |
-| `POST /auth/demo/:role` | Demo mode only | Enter as a demo user |
+| `POST /auth/demo/:role`, `/auth/leave` | Built-in engine only | Open and leave a portal |
+| `GET /city/now` | Anyone | Counts for the front page |
 | `GET /me`, `PATCH /me` | Logged in | Own account |
 | `POST /cases` | Patient, guest | Send an SOS |
 | `GET /cases`, `GET /cases/:id` | People on that case | Read |
@@ -583,7 +584,7 @@ Every error has the same shape:
 
 | Event | Sent to | Main data |
 | --- | --- | --- |
-| `case.updated` | Everyone on the case, control room | The full case and its version |
+| `case.updated` | Everyone on the case, control room | The changed case |
 | `offer.created`, `offer.expired` | The driver or hospital that was asked | Offer and end time |
 | `ambulance.moved` | Case members, control room | Position, heading, time |
 | `hospital.updated` | Its staff, control room | Beds and doctors on duty |
@@ -753,7 +754,7 @@ EROS/
 │   └── src/
 │       ├── app/         router, guards, error pages
 │       ├── features/    auth, sos, patient, driver, hospital, control, live-share
-│       ├── shared/      ui, map, scene, api, lib
+│       ├── shared/      ui, map, api, lib
 │       ├── mock/        demo server, engine, seed data
 │       ├── styles/      design tokens
 │       └── tests/
@@ -779,16 +780,16 @@ npm test
 npm run build
 ```
 
-- **Automated tests:** a small set that covers the risky parts, 10 tests: choosing the ambulance and hospital, matching many patients, two drivers accepting at once, offline actions, restoring a case after refresh, page access by role, one hospital not reaching another, override with a logged reason, the fake report rule and the SOS lock.
-- **Browser check:** full cases across four roles, failure states, admin actions and a production build were run in Microsoft Edge on 23 December 2026. Automated axe-core scans of the screens checked there found no remaining problems.
-- **Speed:** the login page loads about 170 KB of compressed script. The 3D city loads after the form is ready to use.
+- **Automated tests:** a small set that covers the risky parts, 13 tests: choosing the ambulance and hospital, matching many patients, two drivers accepting at once, offline actions, restoring a case after refresh, page access by role, one hospital not reaching another, override with a logged reason, the fake report rule, the SOS lock, a case with nobody on any portal running by itself, the driver's undo and the open portals.
+- **Browser check:** every door, a full case across the portals and the layouts at five window sizes were run in Microsoft Edge on 24 December 2026, reading numbers and errors only.
+- **Speed:** the main script is 144 KB compressed.
 
 Results and open problems are listed in [docs/CHECK_REPORT.md](docs/CHECK_REPORT.md).
 
 ## Security and privacy
 
 - Location is shared only during an active case.
-- The family link shows no names or phone numbers, and it stops when the case closes.
+- The family link shows no names or phone numbers. When the case closes it shows only that the patient arrived, with no positions.
 - Phone numbers, tokens and locations are kept out of logs and web addresses.
 - A build made for the real backend does not include the demo server.
 - The demo server only imitates access rules. Real protection must come from the backend, which is still to be built. **Do not enter real personal details.**

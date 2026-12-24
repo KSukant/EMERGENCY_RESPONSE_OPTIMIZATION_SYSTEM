@@ -13,7 +13,7 @@ export function StatusStrip({ tone, children }: { tone: keyof typeof looks; chil
   return (
     <div
       className={cx(
-        'flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[0.9375rem] leading-tight font-semibold',
+        'flex items-center gap-3 rounded-[10px] px-3 py-3 text-[0.9375rem] leading-tight font-semibold',
         box,
       )}
     >

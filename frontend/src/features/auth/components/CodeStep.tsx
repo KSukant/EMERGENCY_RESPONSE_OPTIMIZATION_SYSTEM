@@ -19,19 +19,28 @@ export function CodeStep({ pending, onResend, resending, onBack }: Props) {
   const navigate = useNavigate();
   const verify = useVerify();
   const wait = secondsLeft(pending.resendAt, useNow(500));
-  const { register, handleSubmit, formState } = useForm({
+  const { register, handleSubmit, setValue, formState } = useForm({
     resolver: zodResolver(Code),
     defaultValues: { code: '' },
   });
   const submit = handleSubmit(({ code }) =>
-    verify.mutate({ phone: pending.phone, code }, { onSuccess: () => navigate('/patient') }),
+    verify.mutate(
+      { phone: pending.phone, code },
+      { onSuccess: () => navigate('/patient', { viewTransition: true }) },
+    ),
   );
 
   return (
     <form noValidate onSubmit={submit} className="grid gap-3">
       <p>{t.codeSent(pending.phone)}</p>
       {pending.demoCode && (
-        <p className="rounded-[10px] bg-wash p-3 font-semibold">{t.demoCode(pending.demoCode)}</p>
+        <button
+          type="button"
+          className="min-h-11 rounded-[10px] bg-wash p-3 text-left font-semibold"
+          onClick={() => setValue('code', pending.demoCode!, { shouldValidate: true })}
+        >
+          {t.demoCode(pending.demoCode)}
+        </button>
       )}
       <CodeField
         label={t.code}

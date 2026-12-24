@@ -28,6 +28,8 @@ export function useLiveEvents() {
         useNotices.setState({ expired: { ambulanceId: e.ambulanceId, caseId: e.caseId } });
       if (e.type === 'alert.raised') useNotices.setState((s) => ({ alerts: s.alerts + 1 }));
       if (e.type === 'case.updated') {
+        // shown from the event at once, then fetched again behind the screen
+        if (e.case) client.setQueryData(['case', e.caseId], (old: unknown) => old && e.case);
         stale('case', e.caseId!);
         stale('cases');
       }

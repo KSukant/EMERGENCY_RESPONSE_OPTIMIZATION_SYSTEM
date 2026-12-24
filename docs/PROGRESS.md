@@ -58,3 +58,45 @@ PART 1 is checked. Wait for the owner before PART 2.
 - [x] M7 browser check and fix; type check, lint, build and 10 tests pass
 - [x] M8 docs and report
 Next step: none. PART 2 is finished. Nothing is committed or pushed.
+
+## PART 3
+Spec: the owner's PART 3 prompt and corrections (kept outside the repo).
+- [x] M1 tested code in place (demo /demo page, ReadyRace, pin map, patient screens)
+- [x] M2 movement
+- [x] M3 driver
+- [x] M4 patient pages
+- [x] M5 hospital
+- [x] M6 control and admin
+- [x] M7 speed
+- [x] M8 finishing details
+- [x] M9 check
+- [x] M10 docs and report
+Next step: none. PART 3 is finished. Nothing is committed or pushed.
+
+### Choices (PART 3)
+- Alerts have one main button that solves them, plus a small "Mark as done".
+- On /demo a press on a real button hands that part to the visitor for 75 seconds.
+- A closed family link shows the finish screen but no positions.
+- The guest's phone number is asked in a sheet, so the case screen fits a phone.
+- Spacing above 40 px is kept only where it makes room for something (map button, field icon, SOS page).
+- Large display sizes (login headline, SOS, big digits) sit outside the six type sizes.
+
+## PART 4
+Spec: the owner's PART 4 prompt (kept outside the repo). Backup taken first: .snapshots/keep-part3.zip.
+- [x] A rules (CLAUDE.md updated, backup saved)
+- [x] B remove show material
+- [x] C open portals
+- [x] D front page
+- [x] E whole laptop screen (patient, driver)
+- [x] F hospital, control, admin
+- [x] G map
+- [x] H finish
+- [x] I check
+- [x] J docs and report
+Next step: none. PART 4 is finished. Nothing is committed or pushed.
+
+### Choices (PART 4)
+- An unset VITE_API_MODE counts as demo, as before, so portals are open without a .env file.
+- With open portals the admin form asks for no password; the account gets a random one.
+- The main road is named Harbour Avenue.
+- The patient's own photo upload for the crew stays: it is not site material.

@@ -4,9 +4,9 @@ import { Spinner } from './Spinner';
 
 const looks = {
   /** the driver's one next step */
-  go: 'h-18 justify-center rounded-[14px] bg-move text-on text-[1.3125rem] font-extrabold wide',
+  go: 'h-18 justify-center rounded-[14px] bg-move text-on text-[1.375rem] font-extrabold wide',
   /** help is needed: the only red button */
-  need: 'min-h-17 gap-4 rounded-[10px] bg-need px-4.5 py-2.5 text-left text-on-need hover:bg-need-press',
+  need: 'min-h-17 gap-4 rounded-[10px] bg-need-fill px-5 py-3 text-left text-on-need hover:bg-need-press',
 };
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -46,7 +46,7 @@ export function BigActionButton({
         {loading ? <Spinner /> : icon}
         <span className={cx(look === 'go' && loading && 'ml-2')}>
           {look === 'need' ? (
-            <b className="wide block text-[1.1875rem] leading-tight font-bold">{children}</b>
+            <b className="wide block text-lg leading-tight font-bold">{children}</b>
           ) : (
             children
           )}
